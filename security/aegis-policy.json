@@ -25,7 +25,7 @@
     "tests/test_ultra.py": "9d4c765d255e886f28a799acb2fe0e7ea20372a55dab445edaa69acc4f87e3a2",
     "upx-devel/src/p_lx_elf.cpp": "56f7a5f59ed142dc8638504aa767010a434c84489ce212f2800c4126a2dcc476",
     "upx-devel/src/p_unix.cpp": "2c3499adf3b8031831dfc3f967279283a7394f1f3305da6e2f12d36a067da01e",
-    "upx-devel/src/parallax_pvm6.h": "6929b1f651b361eeb231b628bdaea65c88b046123c5d31f147b38ec8e488256f",
+    "upx-devel/src/parallax_pvm6.h": "a261c48a469ee7de786a7484480a0295ccbb241623d843f564b2fb5a9b0ec017",
     "upx-devel/src/parallax_pvm6_key.h": "3b6eb60f7704dd1a185a620a62e24e46c85bb54cbf9deca5cb58342b26443c3c",
     "upx-devel/src/parallax_vm4.h": "8aec40fdaf1b1892c50927e2cfa914135a1c1286a522425e79edd478e5c80712",
     "upx-devel/src/stub/src/amd64-linux.elf-so_main.c": "82d197abec41e5a13b639e00f7862ae34606046e1cd7dbd8df731aefe74d771a",

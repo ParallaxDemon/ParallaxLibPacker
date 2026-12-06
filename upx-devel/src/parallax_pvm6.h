@@ -18,8 +18,9 @@
  * on a rooted device remains outside this layer's guarantee.
  */
 
-#include <stddef.h>
-#include <stdint.h>
+/* No system includes: the UPX stub builds with -nostdinc. size_t and the
+   fixed-width integer types come from stub/include/linux.h; the packer side
+   already has them through conf.h. */
 
 #include "parallax_vm4.h"
 #include "parallax_pvm6_key.h"
@@ -178,8 +179,9 @@ static inline void parallax_pvm6_sip_update(parallax_pvm6_sip *s,
                                             const unsigned char *p,
                                             size_t n) {
     size_t i = 0;
-    while (s->tail_len && i < n) {
-        s->tail[s->tail_len++] = p[i++];
+    if (s->tail_len != 0) {
+        while (s->tail_len < 8u && i < n)
+            s->tail[s->tail_len++] = p[i++];
         if (s->tail_len == 8u) {
             parallax_pvm6_sip_block(s, s->tail);
             s->tail_len = 0;
@@ -189,8 +191,12 @@ static inline void parallax_pvm6_sip_update(parallax_pvm6_sip *s,
         parallax_pvm6_sip_block(s, p + i);
         i += 8u;
     }
-    while (i < n)
-        s->tail[s->tail_len++] = p[i++];
+    {
+        size_t const rem = n - i;  /* always < 8 after the loop above */
+        size_t j;
+        for (j = 0; j < rem; ++j)
+            s->tail[s->tail_len++] = p[i + j];
+    }
 }
 
 static inline uint64_t parallax_pvm6_sip_final(parallax_pvm6_sip *s,
