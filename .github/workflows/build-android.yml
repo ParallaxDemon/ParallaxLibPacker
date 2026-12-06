@@ -7,6 +7,7 @@ on:
     paths:
       - "upx-devel/**"
       - "scripts/**"
+      - "tests/**"
       - ".github/workflows/build-android.yml"
   pull_request:
     paths:
@@ -72,6 +73,14 @@ jobs:
           clone_vendor upx-vendor-valgrind valgrind b054e44ea1b6d630853ed74d33e0934ef4642efc
           clone_vendor upx-vendor-zlib zlib 0a41a7d0a974d0b43afe4afe4b8025c8f144474e
 
+      - name: Verify Aegis signed self-integrity
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet --only-binary=:all: -r scripts/requirements-secure.txt
+          python3 scripts/parallax_aegis.py status
+          python3 scripts/parallax_aegis.py enforce
+
       - name: Verify Android ARM64 crash regressions
         shell: bash
         run: python3 -m unittest -v tests.test_android_startup_regression
@@ -79,6 +88,13 @@ jobs:
       - name: Test native APK signing-certificate pinning parser
         shell: bash
         run: python3 -m unittest -v tests.test_apk_pin
+
+      - name: Generate per-build PVM6 key
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/parallax_pvm6_keygen.py --force \
+            --out upx-devel/src/parallax_pvm6_key.h
 
       - name: Regenerate hardened ARM64 ELF-SO runtime
         shell: bash
@@ -141,6 +157,15 @@ jobs:
           (cd dist && sha256sum parallax_android_arm64 > parallax_android_arm64.sha256)
           (cd dist && sha256sum -c parallax_android_arm64.sha256)
 
+      - name: Sign Android build provenance
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          PARALLAX_ATTEST_KEY_B64: ${{ secrets.AEGIS_ROOT_KEY_B64 }}
+        run: |
+          set -euo pipefail
+          bash scripts/parallax-release-attest.sh parallax_android_arm64 \
+            "$PARALLAX_ATTEST_KEY_B64" "$GITHUB_REPOSITORY"
+
       - name: Publish Android ARM64 binary to GitHub Release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
@@ -151,4 +176,6 @@ jobs:
             gh release create "$TAG" --title "ParallaxLibPacker ultra v3" \
               --notes "Automated Android ARM64 build from ${GITHUB_SHA}" || true
           gh release upload "$TAG" \
-            dist/parallax_android_arm64 dist/parallax_android_arm64.sha256 --clobber
+            dist/parallax_android_arm64 dist/parallax_android_arm64.sha256 \
+            dist/parallax_android_arm64.attestation.json \
+            dist/parallax_android_arm64.build.json --clobber

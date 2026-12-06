@@ -40,7 +40,7 @@ MAX_POLICY_BYTES = 256 * 1024
 
 # Ed25519 public key (32 raw bytes, lowercase hex). The matching private key
 # lives outside this repository and is used only to sign security/aegis-policy.json.
-ROOT_PUBLIC_KEY_HEX = "4eef0ca92b061da11f7abf5348bd818fd576e327d4c853cda2b244578e63dbf5"
+ROOT_PUBLIC_KEY_HEX = "03487acb41112d8e156a3fc5b3a15e5b39a02db7ba05799634ef2543a7cd7d78"
 
 
 class AegisError(RuntimeError):

@@ -54,6 +54,24 @@ class AegisPolicyTest(unittest.TestCase):
         self.assertTrue(flags["aegis_signed_self_integrity"])
         self.assertFalse(flags["standard_restore_command_exposed"])
         self.assertTrue(flags["parallax_watchdog"])
+        self.assertTrue(flags["pvm6_keyed_transport"])
+        self.assertTrue(flags["pvm6_per_build_key"])
+        self.assertTrue(flags["pvm6_all_transport_blocks_tagged"])
+        self.assertTrue(flags["keyed_integrity_hashes"])
+        self.assertEqual(flags["pvm6_integrity_tag_bits"], 16)
+        self.assertTrue(rules["require_release_attestation"])
+
+    def test_native_runtime_is_anchored(self) -> None:
+        for name in (
+            "upx-devel/src/parallax_pvm6.h",
+            "upx-devel/src/parallax_vm4.h",
+            "upx-devel/src/p_lx_elf.cpp",
+            "upx-devel/src/p_unix.cpp",
+            "upx-devel/src/stub/src/amd64-linux.elf-so_main.c",
+            "upx-devel/src/stub/src/parallax_apk_cert_pin.h",
+            "tests/pvm6_roundtrip.c",
+        ):
+            self.assertIn(name, self.policy["anchors"])
 
     def test_tampered_anchor_is_detected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

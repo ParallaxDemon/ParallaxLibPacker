@@ -31,7 +31,7 @@
 
 
 #include "include/linux.h"
-#include "../../parallax_vm4.h"
+#include "../../parallax_pvm6.h"
 
 // Pprotect is mprotect, but page-aligned on the lo end (Linux requirement)
 extern unsigned Pprotect(void *, size_t, unsigned);
@@ -243,32 +243,54 @@ ERR_LAB
 #if defined(__aarch64__)
         unsigned char *const pvm_block_start = (unsigned char *)xi->buf;
         size_t const pvm_block_size = h.sz_cpr;
+        unsigned pvm_decoded = 0;
         /*
-         * PVM4 is opt-in per block via b_unused. The disk copy remains in
-         * diversified form; only the block currently being consumed is
-         * decoded inside the already-private side buffer. Blocks without a
-         * tag (for example an incompressible literal block) are accepted as
-         * ordinary UPX blocks.
+         * PVM6 is opt-in per block via b_unused. The disk copy remains keyed
+         * and diversified; only the block currently being consumed is opened
+         * inside the already-private side buffer. Legacy PVM4-tagged blocks
+         * are still accepted. Untagged blocks are ordinary UPX blocks.
          */
-        if (parallax_vm4_is_tag(h.b_unused)) {
+        if (parallax_pvm6_is_tag(h.b_unused) || parallax_vm4_is_tag(h.b_unused)) {
+            struct b_info *const private_h =
+                    (struct b_info *)(void *)(xi->buf - sizeof(h));
             if (pvm_program_id == 0 || h.sz_cpr == 0) {
                 err_exit(9);
             }
-            parallax_vm4_decode(
-                    (unsigned char *)xi->buf,
-                    h.sz_cpr,
-                    pvm_program_id,
-                    h.sz_unc,
-                    h.sz_cpr,
-                    h.b_method,
-                    h.b_unused);
+            if (parallax_pvm6_is_tag(h.b_unused)) {
+                if (parallax_pvm6_open(
+                            (unsigned char *)xi->buf,
+                            h.sz_cpr,
+                            pvm_program_id,
+                            h.sz_unc,
+                            h.sz_cpr,
+                            h.b_method,
+                            h.b_unused,
+                            private_h->b_ftid,
+                            private_h->b_cto8) != 0) {
+                    parallax_secure_zero(pvm_block_start, pvm_block_size);
+                    err_exit(96);
+                }
+            }
+            else {
+                parallax_vm4_decode(
+                        (unsigned char *)xi->buf,
+                        h.sz_cpr,
+                        pvm_program_id,
+                        h.sz_unc,
+                        h.sz_cpr,
+                        h.b_method,
+                        h.b_unused);
+            }
 
             /*
              * f_expand() receives the b_info immediately before xi->buf.
-             * Clear only the private copy's transport marker so legacy
-             * decompressor code never interprets it as compression metadata.
+             * Clear only the private copy's transport fields so legacy
+             * decompressor code never interprets them as filter metadata.
              */
-            ((struct b_info *)(void *)(xi->buf - sizeof(h)))->b_unused = 0;
+            private_h->b_unused = 0;
+            private_h->b_ftid = 0;
+            private_h->b_cto8 = 0;
+            pvm_decoded = 1;
         }
 #else
         (void)pvm_program_id;
@@ -296,6 +318,10 @@ ERR_LAB
             DPRINTF("  copy %%p  %%p  %%p\\n", xi->buf, xo->buf, h.sz_cpr);
             xi->size += sizeof(h);  // xread(xi, &h, sizeof(h)) was a peek
             xread(xi, xo->buf, h.sz_cpr);
+#if defined(__aarch64__)
+            if (pvm_decoded)
+                parallax_secure_zero(pvm_block_start, pvm_block_size);
+#endif
         }
         xo->buf  += h.sz_unc;
         xo->size -= h.sz_unc;
@@ -1598,7 +1624,11 @@ static int parallax_classify_symbol(char const *name) {
 
 static PARALLAX_NOINLINE uint64_t parallax_hash_bytes(void const *ptr, size_t len) {
     unsigned char const *p = (unsigned char const *)ptr;
-    uint64_t h = 0xcbf29ce484222325ull;
+    /* Per-build PVM6 key salts the hash. An attacker who patches guarded code
+       cannot simply recompute a stored FNV hash with the public constant. */
+    uint64_t h = 0xcbf29ce484222325ull
+        ^ (((uint64_t)PARALLAX_PVM6_K0 << 32) | PARALLAX_PVM6_K1)
+        ^ (((uint64_t)PARALLAX_PVM6_K2 << 32) | PARALLAX_PVM6_K3);
     size_t i = 0;
     for (; i + 8u <= len; i += 8u) {
         uint64_t w = *(uint64_t const *)(uintptr_t)(p + i);
@@ -2500,7 +2530,11 @@ static int parallax_install_guards(
     /* Freeze only the active self-integrity implementation. Environment,
        root, tracer and foreign-module scanners are deliberately excluded. */
     if (parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_mark_tampered) ||
+        parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_watchdog_handler) ||
         parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_watchdog_tick) ||
+        parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_inline_hook) ||
+        parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_guard_prologue_changed) ||
+        parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_guard_rela_table) ||
         parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_guard_capture) ||
         parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_hash_bytes) ||
         parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_code_guard_add) ||

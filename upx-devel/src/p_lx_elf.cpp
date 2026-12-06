@@ -41,7 +41,7 @@
 #include "p_unix.h"
 #include "p_lx_exc.h"
 #include "p_lx_elf.h"
-#include "parallax_vm4.h"
+#include "parallax_pvm6.h"
 #include "ui.h"
 #include <random>
 
@@ -5660,15 +5660,18 @@ unsigned PackLinuxElf::pack2_shlib_overlay_write(OutputFile *fo, MemBuffer &mb,
     const bool pvm4 = Elf64_Ehdr::EM_AARCH64 == e_machine && saved_opt_android_shlib;
     if (pvm4) {
         if (progid == 0 || c_len == 0)
-            throwInternalError("PVM4 block state invalid");
-        const unsigned tag =
-                PARALLAX_VM4_MARKER | (parallax_secure_random_u32() & 0x0fu);
-        tmp.b_extra = (unsigned char)tag;
+            throwInternalError("PVM6 block state invalid");
+        const unsigned char tag = (unsigned char)parallax_pvm6_tag(
+                progid, parallax_secure_random_u32() & 0x03u);
         parallax_vm4_encode(
                 (unsigned char *)mb.raw_ptr(), c_len, progid,
                 u_len, c_len, tmp.b_method, tag);
+        parallax_pvm6_seal(
+                (unsigned char *)mb.raw_ptr(), c_len, progid,
+                u_len, c_len, tmp.b_method, tag, &tmp.b_ftid, &tmp.b_cto8);
+        tmp.b_extra = tag;
 
-        // pack2_shlib_overlay_compress() computed c_adler before PVM4.
+        // pack2_shlib_overlay_compress() computed c_adler before PVM6.
         // Replace it with the checksum of the bytes actually written to disk.
         ph.c_adler = upx_adler32(mb, c_len, ph.saved_c_adler);
     }

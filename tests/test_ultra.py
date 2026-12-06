@@ -115,11 +115,9 @@ class UltraTests(unittest.TestCase):
                 "size": artifact.stat().st_size,
                 "sha256": ultra.sha256_file(artifact),
             },
-            "protection": {
-                "aegis_signed_self_integrity": True,
-                "standard_restore_command_exposed": False,
-                "parallax_watchdog": True,
-            },
+            "protection": dict(
+                ultra.current_verdict()["policy"]["rules"]["required_protection_flags"]
+            ),
             "aegis": {
                 "schema": "parallax-aegis-block-v1",
                 "verdict": verdict_value,

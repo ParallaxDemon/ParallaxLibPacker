@@ -1,16 +1,32 @@
-# ParallaxLibPacker — Ultra ARM64 Library Protection
+# ParallaxLibPacker — Ultra v4 Keyed ARM64 Library Protection
 
 Parallax Ultra is the hardened client-side protection profile for Android ARM64 shared libraries.
 
-The canonical profile is **PVM4 ARM64 v3**. The protected artifact on disk is not a normal UPX-compatible compressed stream, and the runtime loader does not write the original shared library back to disk.
+The canonical profile is **PVM6 ARM64 v4**. The protected artifact on disk is a keyed, tagged, non-standard transport stream, and the runtime loader does not write the original shared library back to disk.
+
+## PVM6: keyed transport over PVM4
+
+PVM4 remains the reversible four-stage diversification layer. PVM6 wraps every tagged transport block with three independent controls:
+
+1. **Per-build key** — CI generates a fresh 32-byte key and compiles it into both the packer and the ARM64 runtime stub. The committed key header is a development default, never a release key.
+2. **ChaCha-shaped keystream** — block bytes are XORed with a stream derived from the build key, program id, block sizes, method and lane. Static byte signatures no longer identify a known UPX block.
+3. **16-bit keyed integrity tag** — carried in `b_ftid`/`b_cto8` of each `b_info`. The runtime verifies the tag before decoding; a mismatch zeroes the private block and terminates with `err_exit(96)` before the decompressor sees it.
+
+The runtime additionally salts its self-integrity hashes with the per-build key, so a patcher cannot recompute stored hashes with a public constant. Code guards now also cover the signal handler, inline-hook check, prologue comparison and relocation-table parser.
+
+PVM6 is anti-patch engineering, not full-library encryption: the build key is present in the executable and a rooted runtime dump is still outside this layer's guarantee. A legacy PVM4-tagged block is still decoded for backward compatibility, but the v4 packer never emits one.
 
 > Scope: client-side protection only. A protected library may continue to use its own HTTPS/API/server endpoints normally. Parallax Ultra does not rewrite, proxy, block, or depend on those network requests.
 
 ## Aegis anti-patch trust chain
 
-Aegis is a signed self-integrity layer around the packer frontend and the
-optional endpoint-signing example. It pins SHA-256 anchors for security-critical
-files in an Ed25519-signed policy, and treats anchor failures as *quarantine*:
+Aegis v2 is a signed self-integrity layer around the packer frontend, the native
+runtime and the optional endpoint-signing example. Its signed policy pins 30
+SHA-256 anchors, including the PVM6/PVM4 transform headers, the packer sources,
+the runtime stub and the release-attestation tooling. The root private key lives
+only in the `AEGIS_ROOT_KEY_B64` CI secret; `scripts/aegis_resign.py` recomputes
+anchors and re-signs the policy without ever reading a key from the repository.
+Anchor failures are treated as *quarantine*:
 the patched tool still prints a normal success message, but the manifest it
 produces is rejected by `verify` and CI. On the server side, single-use nonces,
 session/device binding and signed canary envelopes make a captured or replayed
@@ -19,6 +35,36 @@ pointing at an unresolvable `.invalid` host.
 
 See [SECURITY-AEGIS.md](SECURITY-AEGIS.md) for the trust chain, response matrix,
 key rotation and operational limits.
+
+## Signed build provenance
+
+Every signed `protect` run publishes an in-toto Statement wrapped in a DSSE
+envelope next to the artifact:
+
+~~~text
+libProtected.so
+libProtected.so.pvm.json        signed provenance manifest
+libProtected.so.pvm.sig         Ed25519 signature over the manifest
+libProtected.so.attestation.json  signed in-toto build attestation
+~~~
+
+The attestation binds the artifact SHA-256, the manifest SHA-256, the Aegis
+trust block and the GitHub build context (repository, workflow, commit, run id,
+actor, ref, runner OS). CI signs each release asset with the same root key and
+verifies the envelope against `security/aegis-verify.pub` before upload. Verify
+a downloaded artifact locally:
+
+~~~sh
+python3 scripts/parallax_ultra.py verify libProtected.so \
+  --public-key ./parallax-keys/verify.pub --require-signature
+python3 scripts/parallax_ultra.py verify-attestation libProtected.so \
+  --envelope libProtected.so.attestation.json \
+  --public-key ./parallax-keys/verify.pub \
+  --expected-repository ParallaxDemon/ParallaxLibPacker
+~~~
+
+The release tag `parallax-ultra-v3-latest` is mutable for convenience; treat the
+attestation, not the tag, as the identity of a build.
 
 ## Client-only hardened profile (no server dependency)
 
@@ -209,16 +255,11 @@ small `_init` entry point, for example `void _init(void) {}` linked with
 `-Wl,-init,_init`. Very small libraries can also be rejected as
 `NotCompressibleException`; real app libraries are well above that threshold.
 
-Termux always sets `LD_PRELOAD=libtermux-exec.so`, and the anti-hook guard
-deliberately rejects `LD_PRELOAD`. When testing a protected library inside
-Termux, unset it for the test process:
-
-~~~sh
-env -u LD_PRELOAD ./your-loader ./libProtected.so
-~~~
-
-Normal Android apps do not set `LD_PRELOAD`, so this workaround is only for
-Termux-side testing.
+Termux normally sets `LD_PRELOAD=libtermux-exec.so`. The v4 runtime deliberately
+does **not** reject `LD_PRELOAD`, root state, debugger presence or unrelated
+framework module names: the self-only policy collects owner ranges from process
+maps but never fails on environment or framework presence. Protected-path
+GOT/prologue/segment tampering is what triggers `exit_group(137)`.
 
 The ARM64 runtime is `arm64-v8a` only. Protecting 32-bit `armeabi-v7a`
 libraries would need a separate ARM32 ultra stub and is not supported by this
@@ -365,6 +406,8 @@ matrix; no 100% anti-hook claim is made.
 The hardening branch verifies:
 
 - PVM4 encode/decode vectors across lane tags;
+- PVM6 keyed-stream and integrity-tag vectors, including tamper and wrong-key rejection;
+- fresh per-build PVM6 key generation before every stub regeneration;
 - regeneration of the active ARM64 ELF-SO folded runtime;
 - arm64-linux.shlib-init.S remains unchanged;
 - Linux and Windows packer builds;
@@ -379,15 +422,18 @@ The hardening branch verifies:
 - root-probe property matching is scoped to exact keys so unrelated
   `[ro.boot.*]: [disabled]` properties cannot trip it;
 - Android NDK ARM64 (bionic PIE) packer build for native Termux use;
-- Python manifest/key/ELF-policy tests;
+- Python manifest/key/ELF-policy tests, 512-case malformed-ELF fuzz corpus,
+  provenance tamper tests and an end-to-end protect → sign → verify → attest test;
+- Aegis enforcement in every build job, with native runtime files anchored;
 - hardened ARM64 ELF-SO runtime regeneration with the Watchdog code compiled in;
+- fortify/stack-protector/RELRO/NX flags on packer builds and signed release attestations;
 - SHA-256 build artifacts.
 
 ## Important limit
 
 No client-side native protector can make extraction mathematically impossible against an attacker who fully controls a rooted device. CPU instructions that execute eventually exist in executable form in memory.
 
-PVM4 raises the cost of static extraction and removes the simple standard-packer-to-original-file recovery path. Every ELF-SO transport block (compressed and incompressible literal) is tagged and diversified; legacy untagged blocks are still accepted for compatibility. It also reduces decoded transport lifetime and adds hook/tamper checks.
+PVM4/PVM6 raise the cost of static extraction and remove the simple standard-packer-to-original-file recovery path. Every v4 transport block (compressed and incompressible literal) is tagged, keyed and diversified; legacy PVM4 blocks are still decoded for compatibility. PVM6 also reduces decoded transport lifetime, rejects per-block tampering before decompression and salts runtime integrity hashes with a per-build key.
 
 Likewise, no in-process watchdog can survive an attacker who can patch the
 watchdog itself. The Watchdog makes silent GOT/prologue/`.rodata` patching hard

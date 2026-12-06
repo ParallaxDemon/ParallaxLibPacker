@@ -118,6 +118,25 @@ PY
 Re-run the full test suite after any rotation. Note that a policy digest change
 invalidates manifests created under the previous policy by design.
 
+### Automated v2 rotation
+
+The v4 profile keeps the root private key only in the `AEGIS_ROOT_KEY_B64` GitHub
+Actions secret (32 raw bytes, base64). `scripts/aegis_resign.py` derives the
+public key, checks it against `security/aegis-verify.pub`, recomputes the 30
+anchors (now including native PVM6/PVM4 sources, the runtime stub and release
+attestation tooling), canonicalizes the policy and signs it. Run it in CI with
+the secret in the environment; never paste the key into a workflow log:
+
+~~~sh
+python3 scripts/aegis_resign.py
+python3 scripts/parallax_aegis.py enforce
+~~~
+
+The same root key signs release attestations via
+`scripts/parallax-release-attest.sh`, which immediately verifies each envelope
+against the checked-in public key before the asset is uploaded. A repository
+write alone cannot mint a new trusted baseline or a valid attestation.
+
 ## Limits
 
 * A compiled-library-only protector still cannot make runtime memory dumps,

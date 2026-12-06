@@ -37,7 +37,7 @@
 #include "packer.h"
 #include "p_unix.h"
 #include "p_elf.h"
-#include "parallax_vm4.h"
+#include "parallax_pvm6.h"
 
 // do not change
 #define BLOCKSIZE       (512*1024)
@@ -431,11 +431,15 @@ void PackUnix::packExtent(
             set_te32(&tmp.sz_cpr, hdr_c_len);
             tmp.b_method = (unsigned char) ph_forced_method(ph.method);
             if (pvm4) {
-                const unsigned tag = PARALLAX_VM4_MARKER |
-                    ((progid ^ (unsigned) total_out) & 0x0fu);
+                const unsigned char tag = (unsigned char)
+                    parallax_pvm6_tag(progid,
+                                      (progid ^ (unsigned) total_out) & 0x03u);
                 parallax_vm4_encode((unsigned char *) hdr_obuf, hdr_c_len, progid,
                                     hdr_u_len, hdr_c_len, tmp.b_method, tag);
-                tmp.b_extra = (unsigned char) tag;
+                parallax_pvm6_seal((unsigned char *) hdr_obuf, hdr_c_len, progid,
+                                   hdr_u_len, hdr_c_len, tmp.b_method, tag,
+                                   &tmp.b_ftid, &tmp.b_cto8);
+                tmp.b_extra = tag;
             } else {
                 tmp.b_extra = b_extra;
             }
@@ -457,36 +461,47 @@ void PackUnix::packExtent(
                 tmp.b_cto8 = ft->cto;
             }
         }
-        unsigned data_tag = 0;
+        unsigned char data_tag = 0;
         if (pvm4) {
-            data_tag = PARALLAX_VM4_MARKER |
-                ((progid ^ (unsigned) (total_out + 0x1000u)) & 0x0fu);
-            tmp.b_extra = (unsigned char) data_tag;
+            data_tag = parallax_pvm6_tag(progid,
+                (progid ^ (unsigned) (total_out + 0x1000u)) & 0x03u);
+            tmp.b_extra = data_tag;
         } else {
             tmp.b_extra = b_extra;
         }
-        fo->write(&tmp, sizeof(tmp));
-        total_out += sizeof(tmp);
-        b_len += sizeof(b_info);
 
         if (ft) {
             ph.u_adler = end_u_adler;
         }
-        // write compressed data
+        // The b_info header is written only after the integrity tag is known.
         if (ph.c_len < ph.u_len) {
             // Checks ph.u_adler after decompression, after unfiltering
             if (!inhibit_compression_check)
                 verifyOverlappingDecompression(ft);
-            if (pvm4)
+            if (pvm4) {
                 parallax_vm4_encode((unsigned char *) obuf, ph.c_len, progid,
                                     ph.u_len, ph.c_len, tmp.b_method, data_tag);
+                parallax_pvm6_seal((unsigned char *) obuf, ph.c_len, progid,
+                                   ph.u_len, ph.c_len, tmp.b_method, data_tag,
+                                   &tmp.b_ftid, &tmp.b_cto8);
+            }
+            fo->write(&tmp, sizeof(tmp));
+            total_out += sizeof(tmp);
+            b_len += sizeof(b_info);
             fo->write(obuf, ph.c_len);
             total_out += ph.c_len;
         }
         else {
-            if (pvm4)
+            if (pvm4) {
                 parallax_vm4_encode((unsigned char *) ibuf, ph.u_len, progid,
                                     ph.u_len, ph.u_len, tmp.b_method, data_tag);
+                parallax_pvm6_seal((unsigned char *) ibuf, ph.u_len, progid,
+                                   ph.u_len, ph.u_len, tmp.b_method, data_tag,
+                                   &tmp.b_ftid, &tmp.b_cto8);
+            }
+            fo->write(&tmp, sizeof(tmp));
+            total_out += sizeof(tmp);
+            b_len += sizeof(b_info);
             fo->write(ibuf, ph.u_len);
             total_out += ph.u_len;
         }

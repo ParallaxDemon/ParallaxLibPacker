@@ -80,6 +80,13 @@ jobs:
           cc -std=c11 -O2 -Wall -Wextra -Werror tests/pvm4_roundtrip.c -o /tmp/pvm4-roundtrip
           /tmp/pvm4-roundtrip
 
+      - name: Test PVM6 keyed transport
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc -std=c11 -O2 -Wall -Wextra -Werror tests/pvm6_roundtrip.c -o /tmp/pvm6-roundtrip
+          /tmp/pvm6-roundtrip
+
       - name: Test protected-library-only runtime policy
         shell: bash
         run: |
@@ -93,6 +100,13 @@ jobs:
       - name: Test native APK signing-certificate pinning parser
         shell: bash
         run: python3 -m unittest -v tests.test_apk_pin
+
+      - name: Generate per-build PVM6 key
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/parallax_pvm6_keygen.py --force \
+            --out upx-devel/src/parallax_pvm6_key.h
 
       - name: Regenerate hardened ARM64 ELF-SO runtime
         shell: bash
@@ -312,7 +326,17 @@ jobs:
           (cd dist && sha256sum "$(basename "$FINAL")" > "$(basename "$FINAL").sha256")
           (cd dist && sha256sum -c "$(basename "$FINAL").sha256")
 
+      - name: Sign Linux build provenance
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          PARALLAX_ATTEST_KEY_B64: ${{ secrets.AEGIS_ROOT_KEY_B64 }}
+        run: |
+          set -euo pipefail
+          bash scripts/parallax-release-attest.sh parallax_linux \
+            "$PARALLAX_ATTEST_KEY_B64" "$GITHUB_REPOSITORY"
+
       - name: Publish Linux binary to GitHub Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -320,7 +344,10 @@ jobs:
           gh release view "$TAG" >/dev/null 2>&1 || \
             gh release create "$TAG" --title "ParallaxLibPacker ultra v3" \
               --notes "Automated Linux x64 build from ${GITHUB_SHA}" || true
-          gh release upload "$TAG" dist/parallax_linux dist/parallax_linux.sha256 --clobber
+          gh release upload "$TAG" \
+            dist/parallax_linux dist/parallax_linux.sha256 \
+            dist/parallax_linux.attestation.json \
+            dist/parallax_linux.build.json --clobber
 
   build-linux-arm64:
     name: Linux ARM64 static (Termux/phone)
@@ -329,6 +356,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Verify Aegis signed self-integrity
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet --only-binary=:all: -r scripts/requirements-secure.txt
+          python3 scripts/parallax_aegis.py status
+          python3 scripts/parallax_aegis.py enforce
 
       - name: Install ARM64 cross build tools
         run: |
@@ -358,6 +393,13 @@ jobs:
           clone_vendor upx-vendor-ucl ucl a60611d342b0b7d2924c495ebaa1910e4c3c3fe6
           clone_vendor upx-vendor-valgrind valgrind b054e44ea1b6d630853ed74d33e0934ef4642efc
           clone_vendor upx-vendor-zlib zlib 0a41a7d0a974d0b43afe4afe4b8025c8f144474e
+
+      - name: Generate per-build PVM6 key
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/parallax_pvm6_keygen.py --force \
+            --out upx-devel/src/parallax_pvm6_key.h
 
       - name: Regenerate hardened ARM64 ELF-SO runtime
         shell: bash
@@ -528,7 +570,17 @@ jobs:
           (cd dist && sha256sum parallax_linux_arm64 > parallax_linux_arm64.sha256)
           (cd dist && sha256sum -c parallax_linux_arm64.sha256)
 
+      - name: Sign Linux ARM64 build provenance
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          PARALLAX_ATTEST_KEY_B64: ${{ secrets.AEGIS_ROOT_KEY_B64 }}
+        run: |
+          set -euo pipefail
+          bash scripts/parallax-release-attest.sh parallax_linux_arm64 \
+            "$PARALLAX_ATTEST_KEY_B64" "$GITHUB_REPOSITORY"
+
       - name: Publish ARM64 binary to GitHub Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -537,7 +589,9 @@ jobs:
             gh release create "$TAG" --title "ParallaxLibPacker ultra v3" \
               --notes "Automated build from ${GITHUB_SHA}" || true
           gh release upload "$TAG" \
-            dist/parallax_linux_arm64 dist/parallax_linux_arm64.sha256 --clobber
+            dist/parallax_linux_arm64 dist/parallax_linux_arm64.sha256 \
+            dist/parallax_linux_arm64.attestation.json \
+            dist/parallax_linux_arm64.build.json --clobber
 
 
   build-windows:
@@ -606,6 +660,20 @@ jobs:
           set -euo pipefail
           cc -std=c11 -O2 -Wall -Wextra -Werror tests/pvm4_roundtrip.c -o /tmp/pvm4-roundtrip
           /tmp/pvm4-roundtrip
+
+      - name: Test PVM6 keyed transport
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc -std=c11 -O2 -Wall -Wextra -Werror tests/pvm6_roundtrip.c -o /tmp/pvm6-roundtrip
+          /tmp/pvm6-roundtrip
+
+      - name: Generate per-build PVM6 key
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/parallax_pvm6_keygen.py --force \
+            --out upx-devel/src/parallax_pvm6_key.h
 
       - name: Regenerate hardened ARM64 ELF-SO runtime
         shell: bash
@@ -706,7 +774,18 @@ jobs:
           (cd dist && sha256sum "$(basename "$FINAL")" > "$(basename "$FINAL").sha256")
           (cd dist && sha256sum -c "$(basename "$FINAL").sha256")
 
+      - name: Sign Windows build provenance
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          PARALLAX_ATTEST_KEY_B64: ${{ secrets.AEGIS_ROOT_KEY_B64 }}
+        run: |
+          set -euo pipefail
+          bash scripts/parallax-release-attest.sh \
+            ParallaxLibPacker-windows-x64.exe \
+            "$PARALLAX_ATTEST_KEY_B64" "$GITHUB_REPOSITORY"
+
       - name: Publish Windows binary to GitHub Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -716,4 +795,6 @@ jobs:
               --notes "Automated Windows x64 build from ${GITHUB_SHA}" || true
           gh release upload "$TAG" \
             dist/ParallaxLibPacker-windows-x64.exe \
-            dist/ParallaxLibPacker-windows-x64.exe.sha256 --clobber
+            dist/ParallaxLibPacker-windows-x64.exe.sha256 \
+            dist/ParallaxLibPacker-windows-x64.exe.attestation.json \
+            dist/ParallaxLibPacker-windows-x64.exe.build.json --clobber

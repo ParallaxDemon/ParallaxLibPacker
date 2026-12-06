@@ -27,6 +27,7 @@ _SCRIPT_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPT_DIR not in sys.path:
     sys.path.insert(0, _SCRIPT_DIR)
 import parallax_aegis as aegis
+import parallax_provenance as provenance
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import (
@@ -39,7 +40,7 @@ if os.name == "posix":
     os.umask(0o077)
 
 SCHEMA = "parallax-ultra-manifest-v3"
-PROFILE = "parallax-pvm4-arm64-v3"
+PROFILE = "parallax-pvm6-arm64-v4"
 MAX_LIB_SIZE = 1024 * 1024 * 1024
 PT_LOAD = 1
 PT_GNU_STACK = 0x6474E551
@@ -367,13 +368,19 @@ def protect(args: argparse.Namespace) -> None:
                 "sha256": packer_sha,
             },
             "protection": {
+                "profile_generation": 4,
                 "pvm4_transport_layers": 4,
                 "pvm4_lane_orders": 4,
+                "pvm6_keyed_transport": True,
+                "pvm6_integrity_tag_bits": 16,
+                "pvm6_per_build_key": True,
+                "pvm6_all_transport_blocks_tagged": True,
+                "keyed_integrity_hashes": True,
                 "per_file_program_id": True,
                 "per_block_lane_tag": True,
                 "standard_restore_command_exposed": False,
                 "whole_payload_plaintext_disk_restore": False,
-                "runtime_model": "block-local PVM4 decode then native decompression",
+                "runtime_model": "block-local PVM6 tag check, keyed stream, PVM4 decode, then native decompression",
                 "parallax_watchdog": True,
                 "watchdog_interval_seconds": 1,
                 "scope": "protected-library-only",
@@ -404,7 +411,8 @@ def protect(args: argparse.Namespace) -> None:
         signature = sign_manifest(manifest_bytes, signing_key) if signing_key is not None else None
 
         # Publish metadata first and the protected artifact last. Consumers can
-        # treat the artifact path as the transaction-complete marker.
+        # treat the artifact path as the transaction-complete marker. A signed
+        # build also publishes its in-toto attestation in the same transaction.
         published = []
         try:
             write_new(manifest_path, manifest_bytes)
@@ -414,6 +422,12 @@ def protect(args: argparse.Namespace) -> None:
                 published.append(sig_path)
             publish_new_file(temp, output)
             published.append(output)
+            if signing_key is not None:
+                attestation_path = output.with_suffix(
+                    output.suffix + ".attestation.json")
+                provenance.create(output, manifest_path, signing_key,
+                                  attestation_path)
+                published.append(attestation_path)
         except BaseException:
             for published_path in reversed(published):
                 try:
@@ -424,6 +438,7 @@ def protect(args: argparse.Namespace) -> None:
 
         if signature is not None:
             print(f"Signed manifest: {sig_path}")
+            print(f"Attestation   : {output.with_suffix(output.suffix + '.attestation.json')}")
         else:
             print("WARNING: unsigned development mode; provenance is not authenticated")
 
@@ -502,6 +517,18 @@ def build_parser() -> argparse.ArgumentParser:
     v.add_argument("--signature")
     v.add_argument("--require-signature", action="store_true")
 
+    a = sub.add_parser("attest", help="create a signed in-toto build attestation")
+    a.add_argument("artifact")
+    a.add_argument("--manifest", required=True)
+    a.add_argument("--signing-key", required=True)
+    a.add_argument("--out", required=True)
+
+    va = sub.add_parser("verify-attestation", help="verify build provenance")
+    va.add_argument("artifact")
+    va.add_argument("--envelope", required=True)
+    va.add_argument("--public-key", required=True)
+    va.add_argument("--expected-repository")
+
     return parser
 
 
@@ -515,10 +542,26 @@ def main(argv=None) -> int:
             if not args.unsigned_dev and not args.signing_key:
                 raise UltraError("production protection requires --signing-key (or explicit --unsigned-dev)")
             protect(args)
+        elif args.command == "attest":
+            provenance.create(
+                Path(args.artifact).resolve(strict=True),
+                Path(args.manifest).resolve(strict=True),
+                Path(args.signing_key).resolve(strict=True),
+                Path(args.out).absolute(),
+            )
+            print(f"Attestation: {args.out}")
+        elif args.command == "verify-attestation":
+            provenance.verify(
+                Path(args.envelope).resolve(strict=True),
+                Path(args.public_key).resolve(strict=True),
+                Path(args.artifact).resolve(strict=True),
+                args.expected_repository,
+            )
+            print("Provenance: VALID")
         else:
             verify(args)
         return 0
-    except (OSError, ValueError, UltraError) as exc:
+    except (OSError, ValueError, UltraError, provenance.ProvenanceError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
 

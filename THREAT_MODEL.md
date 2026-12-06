@@ -2,10 +2,12 @@
 
 ## What the protector actually guarantees
 
-PVM4 ARM64 v3 protects a **client-side** ARM64 shared library. It raises the
-cost of static patching, relocated-slot hooks and read-only segment edits,
-and it terminates the process with `exit_group(137)` on confirmed protected-path
-tampering (one-second watchdog).
+PVM6 ARM64 v4 protects a **client-side** ARM64 shared library. It raises the
+cost of static patching, relocated-slot hooks and read-only segment edits with
+a per-build keyed stream and a 16-bit per-block integrity tag, and it terminates
+the process with `exit_group(137)` on confirmed protected-path tampering
+(one-second watchdog). Self-integrity hashes are salted with the build key so a
+patcher cannot recompute stored hashes from a public constant.
 
 It is **not** a mathematical guarantee and it is not an anti-cheat or DRM
 authority. The native runtime is distributed as a binary-only artifact in this
@@ -25,12 +27,15 @@ These are inherent limits, not bugs:
   API response signatures or entitlement checks. Those belong to the app
   and its server.
 - **Key compromise.** A leaked Ed25519 provenance key or APK signing key
-  invalidates the provenance/identity guarantees.
+  invalidates the provenance/identity guarantees. The PVM6 build key is a
+  cost-raising diversification secret, not a DRM root: it ships inside the
+  executable and can be extracted from a full runtime dump.
 
 ## Actionable hardening checklist
 
-1. Always use a **fresh CI-built packer** from the GitHub Release and verify
-   its SHA-256 (the frontend records the packer hash in the manifest).
+1. Always use a **fresh CI-built packer** from the GitHub Release. Verify its
+   signed attestation against `security/aegis-verify.pub` and the expected
+   repository before use (the frontend records the packer hash in the manifest).
 2. Generate a dedicated Ed25519 provenance keypair per product and keep
    `signing.key` outside source control. Verify every artifact with
    `parallax_ultra.py verify --require-signature` before shipping.
