@@ -28,7 +28,7 @@
     "upx-devel/src/parallax_pvm6.h": "a261c48a469ee7de786a7484480a0295ccbb241623d843f564b2fb5a9b0ec017",
     "upx-devel/src/parallax_pvm6_key.h": "3b6eb60f7704dd1a185a620a62e24e46c85bb54cbf9deca5cb58342b26443c3c",
     "upx-devel/src/parallax_vm4.h": "8aec40fdaf1b1892c50927e2cfa914135a1c1286a522425e79edd478e5c80712",
-    "upx-devel/src/stub/src/amd64-linux.elf-so_main.c": "82d197abec41e5a13b639e00f7862ae34606046e1cd7dbd8df731aefe74d771a",
+    "upx-devel/src/stub/src/amd64-linux.elf-so_main.c": "1d0e614f6beb400f9189ff3473742503098850967b4fae082c83c416522eee78",
     "upx-devel/src/stub/src/parallax_apk_cert_pin.h": "4abcf39ed5d963dc206d7d905e104541c0d52358044588bd47249c989804e5f2"
   },
   "description": "Signed anchors for Parallax Aegis security-critical files.",
