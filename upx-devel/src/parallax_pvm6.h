@@ -240,8 +240,11 @@ static inline int parallax_pvm6_is_tag(unsigned tag) {
 
 static inline unsigned char parallax_pvm6_tag(uint32_t program_id,
                                               unsigned lane) {
-    return (unsigned char)(PARALLAX_PVM6_MARKER | (lane & PARALLAX_PVM6_LANE_MASK)
-                           | (((program_id >> 16) & 0x0fu) << 2));
+    /* Bits 4-7 are the marker and bits 0-1 the lane. Do not use bits 2-3 for
+       extra diversification: they overlap PARALLAX_PVM6_MARKER_MASK. */
+    (void)program_id;
+    return (unsigned char)(PARALLAX_PVM6_MARKER |
+                           (lane & PARALLAX_PVM6_LANE_MASK));
 }
 
 /* Pack-side helper: PVM4 encode, then keyed stream, then 16-bit tag. */

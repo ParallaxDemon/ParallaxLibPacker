@@ -1,7 +1,7 @@
 {
   "anchors": {
     ".github/workflows/build-android.yml": "71d23dafc62f6ee62aa96c9bcc707124c0c0ca50b0141d21fd07952a46183515",
-    ".github/workflows/build-binaries.yml": "42444d3e3f1864ca6a2641c3e0d26b5a9da368a481d8bc4d792500c6bfd2ae00",
+    ".github/workflows/build-binaries.yml": "1ad95d22d88422e85ab446bca5c92cff772b22abec20d8ba4fa9952c933b9fbe",
     ".github/workflows/secure-packages.yml": "5e59079304932e91df22371257d81f37ce3cfcb622a8b0ac88a9244c99923a69",
     "android-hardening/EndpointEnvelopeSigner.php": "f4c866c99bb557b6d09bc71b1768438d160a25efe0141aa2181ad061fe7913eb",
     "android-hardening/ParallaxSignedEndpoint.java": "ddd1645af5777784800417c5fe29b5d5f56328326019db720d5886ba1aa3253b",
@@ -25,10 +25,10 @@
     "tests/test_ultra.py": "9d4c765d255e886f28a799acb2fe0e7ea20372a55dab445edaa69acc4f87e3a2",
     "upx-devel/src/p_lx_elf.cpp": "56f7a5f59ed142dc8638504aa767010a434c84489ce212f2800c4126a2dcc476",
     "upx-devel/src/p_unix.cpp": "2c3499adf3b8031831dfc3f967279283a7394f1f3305da6e2f12d36a067da01e",
-    "upx-devel/src/parallax_pvm6.h": "a261c48a469ee7de786a7484480a0295ccbb241623d843f564b2fb5a9b0ec017",
+    "upx-devel/src/parallax_pvm6.h": "fadfd540b27e788493caadc0f31c9ae1fb1f1acadc4987555807ad864613698b",
     "upx-devel/src/parallax_pvm6_key.h": "3b6eb60f7704dd1a185a620a62e24e46c85bb54cbf9deca5cb58342b26443c3c",
     "upx-devel/src/parallax_vm4.h": "8aec40fdaf1b1892c50927e2cfa914135a1c1286a522425e79edd478e5c80712",
-    "upx-devel/src/stub/src/amd64-linux.elf-so_main.c": "1d0e614f6beb400f9189ff3473742503098850967b4fae082c83c416522eee78",
+    "upx-devel/src/stub/src/amd64-linux.elf-so_main.c": "82d197abec41e5a13b639e00f7862ae34606046e1cd7dbd8df731aefe74d771a",
     "upx-devel/src/stub/src/parallax_apk_cert_pin.h": "4abcf39ed5d963dc206d7d905e104541c0d52358044588bd47249c989804e5f2"
   },
   "description": "Signed anchors for Parallax Aegis security-critical files.",

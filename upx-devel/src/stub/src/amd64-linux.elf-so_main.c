@@ -1624,7 +1624,11 @@ static int parallax_classify_symbol(char const *name) {
 
 static PARALLAX_NOINLINE uint64_t parallax_hash_bytes(void const *ptr, size_t len) {
     unsigned char const *p = (unsigned char const *)ptr;
-    uint64_t h = 0xcbf29ce484222325ull;
+    /* Per-build PVM6 key salts the hash. An attacker who patches guarded code
+       cannot simply recompute a stored FNV hash with the public constant. */
+    uint64_t h = 0xcbf29ce484222325ull
+        ^ (((uint64_t)PARALLAX_PVM6_K0 << 32) | PARALLAX_PVM6_K1)
+        ^ (((uint64_t)PARALLAX_PVM6_K2 << 32) | PARALLAX_PVM6_K3);
     size_t i = 0;
     for (; i + 8u <= len; i += 8u) {
         uint64_t w = *(uint64_t const *)(uintptr_t)(p + i);
@@ -2526,7 +2530,11 @@ static int parallax_install_guards(
     /* Freeze only the active self-integrity implementation. Environment,
        root, tracer and foreign-module scanners are deliberately excluded. */
     if (parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_mark_tampered) ||
+        parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_watchdog_handler) ||
         parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_watchdog_tick) ||
+        parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_inline_hook) ||
+        parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_guard_prologue_changed) ||
+        parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_guard_rela_table) ||
         parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_guard_capture) ||
         parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_hash_bytes) ||
         parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_code_guard_add) ||
