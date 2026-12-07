@@ -1,0 +1,90 @@
+# ParallaxLibPacker Ultra v6 — final security audit
+
+Source commit: `1a65ccf169950cd1ce157d5ba3b0caa42b83764c`
+Audit date: 2026-12-07
+Baseline: v5 commit `33d8e1c`
+
+## Feature status table
+
+| Feature | v5 status | v6 status | Implementation file | Verification | Result | Compatibility | Performance impact | Remaining limitation |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PVM4 transport | VERIFIED | VERIFIED | `upx-devel/src/parallax_vm4.h` | C vectors + CI | PASS | unchanged | none | reversible diversification, not encryption |
+| PVM6 keyed transport | VERIFIED, 16-bit tag | VERIFIED, unchanged format | `upx-devel/src/parallax_pvm6.h` | C vectors, fuzz, QEMU smoke | PASS | unchanged | one MAC+XOR per block | 16-bit tag is corruption detection, not cryptographic authenticity |
+| AEAD envelope | VERIFIED | VERIFIED | `scripts/parallax_cryptography.py` | KATs, tamper, round-trip | PASS | opt-in | 1 MiB 10.237 ms, 8 MiB 75.578 ms (CI) | signing seed is also KDF IKM; keep it private |
+| HKDF-SHA256 | VERIFIED | VERIFIED | same | RFC 5869 KAT | PASS | none | negligible | domain-separated but not hardware-bound |
+| Nonce ledger | PARTIAL, 24 h pruning | VERIFIED, never pruned | same | replay test | PASS | none | one O_EXCL file per nonce | host-local, not distributed consensus |
+| License tokens | MISSING | VERIFIED | `scripts/parallax_license.py` | replay, revocation, binding tests | PASS | optional | negligible | revocation list must be protected by server |
+| SBOM | MISSING | VERIFIED | `scripts/generate_sbom.py` | structure/digest test, CI artifact | PASS | none | <1 s | hashes source tree, not installed binaries |
+| Benchmark harness | DOC ONLY | VERIFIED | `scripts/benchmark.py` | CI artifacts | PASS | none | measured | no device measurements |
+| PVM6 fuzzer | MISSING | VERIFIED | `tests/fuzz_pvm6.c` | clang libFuzzer 5000 runs | PASS | none | CI only | target covers verifier only |
+| ELF validation | PARTIAL | VERIFIED (expanded) | `scripts/parallax_ultra.py` | fuzz + negative tests | PASS | `--strict-elf` opt-in | 0.043 ms median | native validator narrower |
+| Aegis policy | 40 anchors | 52 anchors, revocation, version floor | `scripts/aegis_resign.py` | unit + CI enforce | PASS | old manifests may need re-sign | none | root key also used for release attestations |
+| Aegis inert rules | CONFIG ONLY | REMOVED | policy + tests | test asserts absence | PASS | policy digest changed | none | server decoy behaviour is outside policy |
+| Native build flags | PARTIAL | VERIFIED | workflows | build logs, ELF validation | PASS | toolchain fallback noted | packer size slightly lower | stub cannot use PAC/BTI/SCS |
+| Sanitizers | PARTIAL | VERIFIED for host vectors | `secure-packages.yml` | ASan/UBSan runs | PASS | no release change | CI only | production builds intentionally unsanitized |
+| Hardware-backed trust | DOC ONLY | NOT IMPLEMENTED | `HARDWARE-SECURITY.md` | integration contract | N/A | requires app changes | N/A | no Keystore/StrongBox/Play Integrity code |
+| Instruction virtualization | DOC ONLY | NOT IMPLEMENTED | `LIMITATIONS.md` | none | N/A | N/A | N/A | transport transformation only |
+| PQ crypto | MISSING | NOT IMPLEMENTED | `CRYPTOGRAPHY.md` | none | N/A | N/A | N/A | no ML-KEM/ML-DSA; versioned signature field exists |
+
+## Vulnerabilities and defects fixed
+
+- `open_file` now writes decrypted output with `O_CREAT|O_EXCL` and mode 0600 instead of overwriting/symlink-clobbering.
+- Nonce ledger no longer prunes entries, so reuse after 24 h is rejected.
+- License tokens now bind `artifact_sha256`, consume the nonce at verification and support signed revocation lists.
+- License module no longer depends on import order from another test module.
+- SBOM is deterministic (`SOURCE_DATE_EPOCH`, output excluded) and carries explicit license declarations.
+- Fuzz workflow fails when clang is missing instead of silently passing.
+- Benchmark p95 calculation corrected; native packer timing now measured.
+- Aegis policy rules that were never enforced were removed rather than left as false assurance.
+- Docs corrected: anchor count, generated-mutations wording, GCM KAT scope, profile status.
+- ELF validator now checks section-header bounds, 64-bit segment overflow and strict RELRO containment.
+
+## Build and test results
+
+- `Build ParallaxLibPacker`: SUCCESS (Linux x64, Linux ARM64, Windows x64) — run `47776385704`.
+- `Build Android ARM64 packer`: SUCCESS — run `47776385773`.
+- `Secure package tests`: SUCCESS on Python 3.11/3.13 × Ubuntu/Windows — run `47776385667`.
+- Tests passed: 67 Python tests (including new license, SBOM, crypto, Aegis, ELF cases), PVM4/PVM6 C vectors, clang libFuzzer 5000 runs, ASan/UBSan vector runs.
+- Tests failed: 0.
+- Tests unavailable: hardware-backed attestation, real-device 16 KB page size, device benchmarking.
+- Dependency audit and bandit are non-gating report-only steps.
+
+## Measured performance (CI, 4 vCPU Azure runner)
+
+| Metric | Result |
+| --- | --- |
+| Fixture size | 1,056,712 bytes |
+| Protected size | 71,572 bytes (6.77%) |
+| Pack duration (median) | 56.679 ms |
+| ELF validation (median) | 0.043 ms |
+| AEAD round-trip 1 MiB | 10.237 ms |
+| AEAD round-trip 8 MiB | 75.578 ms |
+
+No device performance figures are claimed.
+
+## Files changed
+
+- 12 added, 13 modified relative to v5 baseline (25 total).
+- Added: license module, SBOM generator, benchmark harness, PVM6 fuzz target, new docs and tests.
+- Modified: frontend, Aegis, provenance, workflows, ELF validator, docs, example PHP TTL.
+
+## Release artifacts
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `parallax_linux` | `5fe5e2d79525d5ce4aeb7457aeb3a86371b01adbc6a5ece0a8386868f3863238` |
+| `parallax_linux_arm64` | `9588eba5117fd76a7b32c0f04e1b6a5d9e94d74e691089556081d93153fec6e9` |
+| `parallax_android_arm64` | `5e0b09ddf317dc25fa099276cae36f189b587d0fd5a4bf8fd57fdaa079d5e2e8` |
+| `ParallaxLibPacker-windows-x64.exe` | `b301ce65ace770ec38b1af64ec826cf13d16aa5c1249c9bd2e3415cc4440af3a` |
+
+## Remaining attack surface and debt
+
+- Root/kernel attacker with memory read/write.
+- Full runtime dump and replay from a genuine device.
+- 16-bit native transport tag; format-breaking upgrade to 128-bit AEAD not performed.
+- No PAC/BTI/SCS/CFI shadow stack/MTE/JNI attestation in the pinned GCC 4.9.2 stub.
+- No hardware-backed client integration.
+- No post-quantum algorithms; only algorithm agility fields exist.
+- Same CI secret signs Aegis policy and release attestations; key separation is future work.
+
+No absolute or unbreakable protection is claimed.

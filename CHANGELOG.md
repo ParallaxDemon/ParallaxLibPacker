@@ -1,6 +1,17 @@
 # Changelog
 
-## v5 (current)
+## v6 (current)
+
+- Added server-side license tokens with artifact binding, replay ledger and signed revocation support.
+- Added deterministic SPDX-style SBOM generation and a reproducible benchmark harness with real CI-measured results.
+- Added clang libFuzzer target for the PVM6 verifier, native packer benchmark job, bandit and pip-audit reporting.
+- Extended ELF validation with section-header bounds, 64-bit overflow checks and strict RELRO containment.
+- Made the nonce ledger permanent (no 24 h pruning) and decrypted output no-clobber/0600.
+- Removed inert Aegis policy rules instead of leaving unenforced claims; 52 signed anchors now include all v6 files.
+- Added `SECURITY-PROFILES.md`, `HARDWARE-SECURITY.md`, `TESTING.md`, `MIGRATION.md`, `LIMITATIONS.md`, `SECURITY-AUDIT.md` and a root `LICENSE`.
+- Corrected documentation claims and published measured performance figures. Hardware-backed security, instruction virtualization and PQ algorithms remain explicitly NOT IMPLEMENTED.
+
+## v5
 
 - Added `scripts/parallax_cryptography.py`: audited AES-256-GCM / ChaCha20-Poly1305, HKDF-SHA256, Ed25519 signing and a single-use nonce ledger.
 - `parallax_ultra.py protect --encrypted-bundle` emits an authenticated envelope; `decrypt-bundle` verifies and restores it.

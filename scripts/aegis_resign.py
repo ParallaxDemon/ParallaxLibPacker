@@ -51,6 +51,7 @@ ANCHORED = [
     "LICENSE",
     "LIMITATIONS.md",
     "MIGRATION.md",
+    "SECURITY-AUDIT.md",
     "SECURITY-PROFILES.md",
     "TESTING.md",
     "README.md",
