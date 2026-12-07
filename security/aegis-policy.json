@@ -1,8 +1,8 @@
 {
   "anchors": {
-    ".github/workflows/build-android.yml": "c2b39a3cdb97e83bb7ecd32c6acc2032f0972fdd4e5eb8dd7ecd17e0cd2b26ef",
-    ".github/workflows/build-binaries.yml": "74e79b4a1f8067e6b9b1662f36e99f4b99a74765a5086349ee8a36ec46226e48",
-    ".github/workflows/secure-packages.yml": "c21289908bba9ba14d1f9ceb39382556f3d4841f08da6ac3d08850a69eef564d",
+    ".github/workflows/build-android.yml": "42cf9d8450f0f7cb0932ca329bbe28e4a654cf8066d62462d5e8a4571e4128fb",
+    ".github/workflows/build-binaries.yml": "6019f1e30b0a67f5274901b22127f11379e677cbdb657ec3e57c369094596411",
+    ".github/workflows/secure-packages.yml": "d8fa2b7784c84300b97ba6fc7284c6d6513e62570eea2dab9ce2b4bb28eadc21",
     "android-hardening/EndpointEnvelopeSigner.php": "f4c866c99bb557b6d09bc71b1768438d160a25efe0141aa2181ad061fe7913eb",
     "android-hardening/ParallaxSignedEndpoint.java": "ddd1645af5777784800417c5fe29b5d5f56328326019db720d5886ba1aa3253b",
     "scripts/aegis_resign.py": "47c71021f3cea1ac3ee0a9ec5e7c1edc91e97bcd46e3a422317b4de3486521e1",

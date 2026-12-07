@@ -23,6 +23,7 @@ permissions:
 
 env:
   SOURCE_DIR: upx-devel
+  SOURCE_DATE_EPOCH: "315532800"
 
 jobs:
   build-android-arm64:
@@ -117,6 +118,9 @@ jobs:
             -DANDROID_PLATFORM=android-24 \
             -DANDROID_STL=c++_static \
             -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_FLAGS_RELEASE="-O2 -DNDEBUG -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fvisibility=hidden -mbranch-protection=standard" \
+            -DCMAKE_CXX_FLAGS_RELEASE="-O2 -DNDEBUG -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fvisibility=hidden -mbranch-protection=standard" \
+            -DCMAKE_EXE_LINKER_FLAGS="-Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack" \
             -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF \
             -DUPX_CONFIG_DISABLE_GITREV=ON \
             -DUPX_CONFIG_DISABLE_SANITIZE=ON \
@@ -145,6 +149,11 @@ jobs:
             exit 1
           fi
           "$NDK_BIN/llvm-readelf" -d "$RAW" | grep NEEDED
+          if "$NDK_BIN/llvm-readelf" -n "$RAW" | grep -q 'AARCH64_FEATURE_1_AND'; then
+            echo "ARM64 branch-protection note: present"
+          else
+            echo "ARM64 branch-protection note: absent (toolchain fallback)"
+          fi
 
       - name: Prepare Android ARM64 binary
         shell: bash

@@ -25,6 +25,7 @@ permissions:
 
 env:
   SOURCE_DIR: upx-devel
+  SOURCE_DATE_EPOCH: "315532800"
 
 jobs:
   build-linux:
@@ -126,8 +127,8 @@ jobs:
             -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF \
-            -DCMAKE_C_FLAGS_RELEASE="-O2 -DNDEBUG -D_FORTIFY_SOURCE=2 -fstack-protector-strong" \
-            -DCMAKE_CXX_FLAGS_RELEASE="-O2 -DNDEBUG -D_FORTIFY_SOURCE=2 -fstack-protector-strong" \
+            -DCMAKE_C_FLAGS_RELEASE="-O2 -DNDEBUG -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fvisibility=hidden" \
+            -DCMAKE_CXX_FLAGS_RELEASE="-O2 -DNDEBUG -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fvisibility=hidden" \
             -DCMAKE_EXE_LINKER_FLAGS="-static -static-libgcc -static-libstdc++ -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack" \
             -DUPX_CONFIG_DISABLE_GITREV=ON \
             -DUPX_CONFIG_DISABLE_SANITIZE=ON \
@@ -436,8 +437,8 @@ jobs:
             -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
             -DCMAKE_CROSSCOMPILING_EMULATOR="qemu-aarch64-static;-L;/usr/aarch64-linux-gnu" \
             -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF \
-            -DCMAKE_C_FLAGS_RELEASE="-O2 -DNDEBUG -D_FORTIFY_SOURCE=2 -fstack-protector-strong" \
-            -DCMAKE_CXX_FLAGS_RELEASE="-O2 -DNDEBUG -D_FORTIFY_SOURCE=2 -fstack-protector-strong" \
+            -DCMAKE_C_FLAGS_RELEASE="-O2 -DNDEBUG -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fvisibility=hidden" \
+            -DCMAKE_CXX_FLAGS_RELEASE="-O2 -DNDEBUG -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fvisibility=hidden" \
             -DCMAKE_EXE_LINKER_FLAGS="-static -static-libgcc -static-libstdc++ -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack" \
             -DUPX_CONFIG_DISABLE_GITREV=ON \
             -DUPX_CONFIG_DISABLE_SANITIZE=ON \
@@ -718,8 +719,8 @@ jobs:
             -DCMAKE_RC_COMPILER=x86_64-w64-mingw32-windres \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF \
-            -DCMAKE_C_FLAGS_RELEASE="-Os -DNDEBUG -D_FORTIFY_SOURCE=2 -fstack-protector-strong -ffunction-sections -fdata-sections" \
-            -DCMAKE_CXX_FLAGS_RELEASE="-Os -DNDEBUG -D_FORTIFY_SOURCE=2 -fstack-protector-strong -ffunction-sections -fdata-sections" \
+            -DCMAKE_C_FLAGS_RELEASE="-Os -DNDEBUG -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fvisibility=hidden -ffunction-sections -fdata-sections" \
+            -DCMAKE_CXX_FLAGS_RELEASE="-Os -DNDEBUG -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fvisibility=hidden -ffunction-sections -fdata-sections" \
             -DCMAKE_EXE_LINKER_FLAGS="-static -static-libgcc -static-libstdc++ -Wl,--gc-sections -Wl,--dynamicbase -Wl,--nxcompat -s" \
             -DUPX_CONFIG_DISABLE_GITREV=ON \
             -DUPX_CONFIG_DISABLE_SANITIZE=ON \

@@ -48,3 +48,23 @@ jobs:
 
       - name: Run tests
         run: python -m unittest discover -s tests -v
+
+      - name: Sanitizer host tests
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc -std=c11 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
+            tests/pvm4_roundtrip.c -o /tmp/pvm4-asan
+          cc -std=c11 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
+            tests/pvm6_roundtrip.c -o /tmp/pvm6-asan
+          /tmp/pvm4-asan
+          /tmp/pvm6-asan
+
+      - name: Dependency audit
+        if: runner.os == 'Linux'
+        continue-on-error: true
+        shell: bash
+        run: |
+          python -m pip install --quiet pip-audit
+          python -m pip_audit -r scripts/requirements-secure.txt || true
