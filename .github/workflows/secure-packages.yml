@@ -6,11 +6,13 @@ on:
     paths:
       - "scripts/**"
       - "tests/**"
+      - "security/**"
       - ".github/workflows/secure-packages.yml"
   pull_request:
     paths:
       - "scripts/**"
       - "tests/**"
+      - "security/**"
       - ".github/workflows/secure-packages.yml"
 
 permissions:

@@ -10,12 +10,14 @@ on:
       - "upx-devel/**"
       - "scripts/**"
       - "tests/**"
+      - "security/**"
       - ".github/workflows/build-binaries.yml"
   pull_request:
     paths:
       - "upx-devel/**"
       - "scripts/**"
       - "tests/**"
+      - "security/**"
       - ".github/workflows/build-binaries.yml"
 
 permissions:
