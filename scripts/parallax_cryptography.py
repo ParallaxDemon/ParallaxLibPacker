@@ -42,7 +42,7 @@ class CryptoError(RuntimeError):
 
 
 def secure_random(length: int) -> bytes:
-    if length < 16 or length > 1024:
+    if length < 12 or length > 1024:
         raise CryptoError("invalid random length")
     return secrets.token_bytes(length)
 
@@ -277,11 +277,11 @@ def _selftest() -> None:
     expected = "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865"
     if okm.hex() != expected:
         raise CryptoError("HKDF-SHA256 KAT failed")
-    # NIST GCM 128-bit tag KAT: all-zero key/nonce, empty plaintext/AAD.
+    # NIST SP 800-38D GCM test case 1 (AES-128), independent KAT for GCM use.
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-    ct = AESGCM(bytes(32)).encrypt(bytes(12), b"", None)
+    ct = AESGCM(bytes(16)).encrypt(bytes(12), b"", None)
     if ct.hex() != "58e2fccefa7e3061367f1d57a4e7455a":
-        raise CryptoError("AES-256-GCM KAT failed")
+        raise CryptoError("AES-GCM KAT failed")
     print("Parallax cryptography KAT: PASS")
 
 

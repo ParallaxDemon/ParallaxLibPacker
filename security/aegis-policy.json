@@ -17,7 +17,7 @@
     "scripts/rebuild-pvm4-arm64-stub.sh": "87f0761f11909038dc09388f6486644fc016860684d0286b5ede02d4feab6ac5",
     "security/aegis-verify.pub": "e1a358fde379ed46765288ca0adf0dca5be85ce734ba922e12ce3a4a6e0f70e6",
     "tests/pvm6_roundtrip.c": "f7a881f75af701bb24be9df53a56f267da7dc33c72f1e67424a05cc164b16143",
-    "tests/test_aegis_policy.py": "84e47182582b743236163c46da63419ae70a8fa96211aed261999bb87f4c7441",
+    "tests/test_aegis_policy.py": "65ab750e39ca1e867be016a9dedc512cc43be207aef9a6701bf51db3eda69cc0",
     "tests/test_elf_fuzz.py": "ea672807059a874ca0d18102f35c497812065b8af8a1593e39a7f52afd1fe66e",
     "tests/test_end_to_end_protect.py": "87b6e665c1961f2de98b8b2ffe00dad9eaeadffd3e97a3a9bf821867a5d5f451",
     "tests/test_provenance.py": "5fa124f732c70a0244b187dd01fd042db4af7c3ba4add03b973c07c6e7198189",

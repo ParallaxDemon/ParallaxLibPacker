@@ -33,9 +33,10 @@ class CryptographyTests(unittest.TestCase):
             "c5bf34007208d5b887185865",
         )
 
-    def test_aes_gcm_kat(self):
+    def test_gcm_kat(self):
+        # NIST SP 800-38D test case 1 (AES-128, zero key/IV, empty plaintext).
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-        tag = AESGCM(bytes(32)).encrypt(bytes(12), b"", None)
+        tag = AESGCM(bytes(16)).encrypt(bytes(12), b"", None)
         self.assertEqual(tag.hex(), "58e2fccefa7e3061367f1d57a4e7455a")
 
     def test_ed25519_rfc8032_kat(self):

@@ -261,14 +261,15 @@ class AegisIntegrationTest(unittest.TestCase):
 
 
     def test_revoked_key_and_stale_version_are_rejected(self) -> None:
+        policy, digest = aegis.load_policy()
         trusted = {
             "ok": True,
-            "policy_digest": self.digest,
+            "policy_digest": digest,
             "failures": [],
             "reason": "",
-            "policy": self.policy,
+            "policy": policy,
         }
-        required = self.policy["rules"]["required_protection_flags"]
+        required = policy["rules"]["required_protection_flags"]
         base = {
             "profile_version": "4.1",
             "key_id": "goodkey",
@@ -283,7 +284,7 @@ class AegisIntegrationTest(unittest.TestCase):
         with self.assertRaises(aegis.AegisError):
             aegis.assert_protected_manifest(stale, trusted)
 
-        revoked_policy = json.loads(json.dumps(self.policy))
+        revoked_policy = json.loads(json.dumps(policy))
         revoked_policy["rules"]["revoked_key_ids"] = ["goodkey"]
         revoked_trusted = dict(trusted, policy=revoked_policy)
         with self.assertRaises(aegis.AegisError):
