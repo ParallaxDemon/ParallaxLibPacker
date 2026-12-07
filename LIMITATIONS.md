@@ -15,7 +15,7 @@
 - Hardware Keystore/StrongBox/Play Integrity integration is not implemented.
 - Byte-identical reproducible builds are blocked by the per-build random key and manifest timestamps.
 - Benchmarks are CI-runner measurements, not device measurements.
-- `dlclose()` is unsafe while the watchdog remains active.
+- `dlclose()` is safe in v8.0: a library destructor disables the watchdog timer and ignores its realtime signal before unload. The state mapping is intentionally retained to avoid a use-after-free from a pending signal; this is a small bounded memory cost, not a safety issue.
 
 ## Compatibility limits
 

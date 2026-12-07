@@ -2341,6 +2341,8 @@ static int parallax_guard_rela_table(
     return 0;
 }
 
+static ParallaxWatchdogState *parallax_watchdog_state_ptr = nullptr;
+
 static int parallax_install_guards(
         ElfW(Ehdr) const *ehdr,
         char const *va_load,
@@ -2619,7 +2621,30 @@ static int parallax_install_guards(
         return 1;
     st->state_mac = parallax_state_mac(st);
     *out_st = st;
+    parallax_watchdog_state_ptr = st;
     return 0;
+}
+
+/* Stops the watchdog before the owning DSO is unloaded. */
+static __attribute__((destructor)) void parallax_runtime_fini(void) {
+    ParallaxWatchdogState *st = parallax_watchdog_state_ptr;
+    if (!st)
+        return;
+    parallax_watchdog_state_ptr = nullptr;
+    st->reserved1 = 1u;
+    if (st->timer_id > 0)
+        timer_delete(st->timer_id);
+    {
+        ParallaxKernelSigaction sa;
+        size_t z;
+        unsigned char *p = (unsigned char *)&sa;
+        for (z = 0; z < sizeof(sa); ++z)
+            p[z] = 0;
+        sa.handler = (void (*)(int, void *, void *))1; /* SIG_IGN */
+        sa.flags = 0;
+        sa.restorer = 0;
+        (void)rt_sigaction(PARALLAX_WD_SIGNAL, &sa, nullptr, 8u);
+    }
 }
 
 static PARALLAX_NOINLINE int parallax_runtime_precheck(

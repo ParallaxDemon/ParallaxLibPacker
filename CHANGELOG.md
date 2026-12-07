@@ -1,6 +1,12 @@
 # Changelog
 
-## v7.0 (current)
+## v8.0 (current)
+
+- Native runtime lifecycle fix: a destructor stops the watchdog timer and ignores its realtime signal before the owning DSO is unloaded. `dlclose()` is now supported; verified by a 12-cycle dlopen/dlclose QEMU smoke.
+- Added `tests/dlclose_smoke.c` and CI gate for library unloading.
+- Production runtime still uses the pinned GCC 4.9.2 stub toolchain; PAC/BTI/SCS/CFI shadow stack/native 128-bit AEAD/hardware-backed client integration remain NOT IMPLEMENTED and are documented as such.
+
+## v7.0
 
 - Separated trust keys into five independent Ed25519 pairs: Aegis policy, release attestation, provenance, license and revocation. Public halves committed; private halves only in GitHub secrets.
 - Release attestation now verifies against `security/attest-verify.pub`, not the Aegis root key.

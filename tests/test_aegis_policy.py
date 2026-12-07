@@ -82,6 +82,7 @@ class AegisPolicyTest(unittest.TestCase):
         self.assertTrue(flags["independent_key_hierarchy"])
         self.assertTrue(flags["immutable_release_identity"])
         self.assertTrue(flags["deterministic_sbom_gate"])
+        self.assertTrue(flags["safe_dlclose_lifecycle"])
         self.assertEqual(flags["license_token_version_floor"], 1)
         self.assertEqual(flags["pvm6_integrity_tag_bits"], 16)
         self.assertNotIn("require_release_attestation", rules)

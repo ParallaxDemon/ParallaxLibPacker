@@ -30,6 +30,7 @@ Baseline: v5 commit `33d8e1c`
 | Immutable release identity | mutable tag only | VERIFIED | `build-binaries.yml` | commit-pinned release job | PASS | additive | none | mutable `latest` still exists |
 | Clang build | missing | VERIFIED | `build-binaries.yml` | CI build step | PASS | no release change | longer CI | release binary still GCC-built |
 | Deterministic SBOM | generated once | VERIFIED gate | `secure-packages.yml` | two-run diff | PASS | none | negligible | hashes source tree only |
+| Safe dlclose lifecycle | BLOCKED | VERIFIED | `amd64-linux.elf-so_main.c`, `tests/dlclose_smoke.c` | 12-cycle dlopen/call/dlclose under QEMU | PASS | app can unload protected DSO | state mapping retained (bounded leak) |
 | Hardware-backed trust | DOC ONLY | NOT IMPLEMENTED | `HARDWARE-SECURITY.md` | integration contract | N/A | requires app changes | N/A | no Keystore/StrongBox/Play Integrity code |
 | Instruction virtualization | DOC ONLY | NOT IMPLEMENTED | `LIMITATIONS.md` | none | N/A | N/A | N/A | transport transformation only |
 | PQ crypto | MISSING | NOT IMPLEMENTED | `CRYPTOGRAPHY.md` | none | N/A | N/A | N/A | no ML-KEM/ML-DSA; versioned signature field exists |
