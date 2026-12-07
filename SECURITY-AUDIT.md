@@ -70,12 +70,15 @@ No device performance figures are claimed.
 
 ## Release artifacts
 
-| Artifact | SHA-256 |
-| --- | --- |
-| `parallax_linux` | `175e0741395f2ba3cde79e93f9aa40e85289c5095166f3fb6f94ce1df704d8a9` |
-| `parallax_linux_arm64` | `b5e340d84da692ab0be03827b771ba2b4bfa41e69fb0239fce85184bd9ec347b` |
-| `parallax_android_arm64` | `ce5517942ca8f1f3cc06ef1c12542a2f5fb4f54b09aefe434184c4f9e689db7e` |
-| `ParallaxLibPacker-windows-x64.exe` | `ced55999ca5b850bbb8ec31fe1aa2355c063043d2d217e8f490b4d77e9d1656c` |
+The release tag `parallax-ultra-v3-latest` is mutable: every CI run publishes a freshly keyed build, so hashes change between runs. Always obtain current hashes from the release itself:
+
+```sh
+gh release download parallax-ultra-v3-latest -R ParallaxDemon/ParallaxLibPacker \
+  --pattern '*.sha256' --dir ./release-checksums
+sha256sum -c ./release-checksums/*.sha256
+```
+
+Every release asset also has a signed `.attestation.json` and `.build.json`; verify those with `scripts/parallax_ultra.py verify-attestation` using `security/aegis-verify.pub`. The attestation, not the mutable tag, is the build identity.
 
 ## Remaining attack surface and debt
 
