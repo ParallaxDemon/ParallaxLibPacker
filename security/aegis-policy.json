@@ -1,7 +1,7 @@
 {
   "anchors": {
     ".github/workflows/build-android.yml": "71d23dafc62f6ee62aa96c9bcc707124c0c0ca50b0141d21fd07952a46183515",
-    ".github/workflows/build-binaries.yml": "1ad95d22d88422e85ab446bca5c92cff772b22abec20d8ba4fa9952c933b9fbe",
+    ".github/workflows/build-binaries.yml": "3429e4f58be15734fbd640b7f6d5c146c3272e54915388923f89416ffe8403ff",
     ".github/workflows/secure-packages.yml": "5e59079304932e91df22371257d81f37ce3cfcb622a8b0ac88a9244c99923a69",
     "android-hardening/EndpointEnvelopeSigner.php": "f4c866c99bb557b6d09bc71b1768438d160a25efe0141aa2181ad061fe7913eb",
     "android-hardening/ParallaxSignedEndpoint.java": "ddd1645af5777784800417c5fe29b5d5f56328326019db720d5886ba1aa3253b",

@@ -197,6 +197,13 @@ jobs:
           sha256sum /tmp/libparallax_sample.so /tmp/libparallax_sample.protected.so
           echo "ARM64 PVM4 protection regression: PASS"
 
+      - name: Upload ARM64 regression sample
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parallax-arm64-test-sample
+          path: /tmp/libparallax_sample.so
+
       - name: Verify optional APK SHA-256 certificate pin in protected ELF
         shell: bash
         run: |
