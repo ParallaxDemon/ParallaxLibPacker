@@ -1,6 +1,6 @@
 # ParallaxLibPacker Ultra v6 — final security audit
 
-Source commit: `88504b29459b3b359adb5e5b55d8825123cd29ca`
+Source commit: `b543d29`
 Audit date: 2026-12-07
 Baseline: v5 commit `33d8e1c`
 
@@ -78,7 +78,7 @@ No device performance figures are claimed.
 
 ## Release artifacts
 
-The release tag `parallax-ultra-v3-latest` is mutable: every CI run publishes a freshly keyed build, so hashes change between runs. Always obtain current hashes from the release itself:
+The release tag `parallax-ultra-v3-latest` is mutable: every CI run publishes a freshly keyed build, so hashes change between runs. Since v7.0, each successful `main` build also publishes an immutable commit-pinned release `parallax-v7-<shortsha>` with SHA256SUMS and signed attestations. Prefer that identity. Always obtain current hashes from the release itself:
 
 ```sh
 gh release download parallax-ultra-v3-latest -R ParallaxDemon/ParallaxLibPacker \
