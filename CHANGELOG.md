@@ -1,0 +1,33 @@
+# Changelog
+
+## v5 (current)
+
+- Added `scripts/parallax_cryptography.py`: audited AES-256-GCM / ChaCha20-Poly1305, HKDF-SHA256, Ed25519 signing and a single-use nonce ledger.
+- `parallax_ultra.py protect --encrypted-bundle` emits an authenticated envelope; `decrypt-bundle` verifies and restores it.
+- Added Aegis key revocation list and minimum profile version enforcement.
+- Extended frontend ELF validation; added opt-in `--strict-elf` requiring PT_DYNAMIC, PT_GNU_RELRO and vaddr/offset congruence.
+- Added cryptographic KATs, AEAD tamper/replay tests, Aegis revocation/version tests and structural ELF negative tests.
+- Added Linux ASan/UBSan host vector tests and a non-gating pip-audit step.
+- Added `-fvisibility=hidden` to all packer builds and FORTIFY/stack protector/branch-protection flags to the Android NDK pack.
+- Added `SOURCE_DATE_EPOCH` to build workflows; byte-identical output remains blocked by design (documented).
+- Added `SECURITY.md`, `ARCHITECTURE.md`, `CRYPTOGRAPHY.md`, `BUILD.md`, `COMPATIBILITY.md`, `BENCHMARKS.md`.
+
+## v4.1
+
+- Keyed watchdog state MAC over the immutable layout.
+- Per-build randomized watchdog signal number and tick interval.
+- Code guards for the PVM6 verifier and `exit_group`, `rt_sigaction`, `timer_settime` syscall bridges.
+- CI path filters now react to `security/**` changes.
+- Service token lifetime extended to 24 hours with replay protection retained.
+
+## v4
+
+- PVM6 per-build keyed transport with a 16-bit per-block integrity tag.
+- Aegis v2 with 30 signed anchors and CI-held root key.
+- In-toto/DSSE build attestations.
+- Keyed self-integrity hashes and expanded code-guard coverage.
+- APK signing-certificate SHA-256 pin (optional).
+
+## Earlier
+
+See `CHANGELOG-V4.md` and `CHANGELOG-SELF-INTEGRITY.md` for the detailed history of the v3→v4 transition and the self-integrity policy rewrite.

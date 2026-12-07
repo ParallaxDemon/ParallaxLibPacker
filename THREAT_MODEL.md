@@ -2,12 +2,20 @@
 
 ## What the protector actually guarantees
 
-PVM6 ARM64 v4 protects a **client-side** ARM64 shared library. It raises the
-cost of static patching, relocated-slot hooks and read-only segment edits with
-a per-build keyed stream and a 16-bit per-block integrity tag, and it terminates
-the process with `exit_group(137)` on confirmed protected-path tampering
-(one-second watchdog). Self-integrity hashes are salted with the build key so a
-patcher cannot recompute stored hashes from a public constant.
+PVM6 ARM64 v4.1 with v5 distribution cryptography protects a **client-side**
+ARM64 shared library. It raises the cost of static patching, relocated-slot
+hooks and read-only segment edits with a per-build keyed stream and a 16-bit
+per-block integrity tag, and it terminates the process with `exit_group(137)`
+on confirmed protected-path tampering. Self-integrity hashes and the watchdog
+state MAC are keyed with the build key so a patcher cannot recompute stored
+hashes from a public constant. The watchdog signal and tick interval are
+randomized per build.
+
+v5 adds audited AES-256-GCM / ChaCha20-Poly1305 and HKDF-SHA256 to the signed
+distribution envelope, Aegis key revocation and version floors, stricter ELF
+validation, and additional native build flags. It does not add instruction
+virtualization or hardware-backed key storage; those limits are documented in
+`SECURITY.md` and `COMPATIBILITY.md`.
 
 It is **not** a mathematical guarantee and it is not an anti-cheat or DRM
 authority. The native runtime is distributed as a binary-only artifact in this

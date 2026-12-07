@@ -1,8 +1,10 @@
-# ParallaxLibPacker — Ultra v4 Keyed ARM64 Library Protection
+# ParallaxLibPacker — Ultra v5 Advanced Native Security
 
-Parallax Ultra is the hardened client-side protection profile for Android ARM64 shared libraries.
+Parallax Ultra is a multilayer client-side protection profile for Android ARM64 shared libraries.
 
-The canonical profile is **PVM6 ARM64 v4**. The protected artifact on disk is a keyed, tagged, non-standard transport stream, and the runtime loader does not write the original shared library back to disk.
+The current profile is **PVM6 ARM64 v4.1** with v5 distribution cryptography. The protected artifact on disk is a keyed, tagged, non-standard transport stream, and the runtime loader does not write the original shared library back to disk.
+
+v5 adds audited AEAD/HKDF for the distribution envelope, Aegis key revocation and version floors, stricter ELF validation, sanitizer tests, and additional native build hardening. See `SECURITY.md` for a precise VERIFIED / PARTIAL / NOT IMPLEMENTED status table — no unbreakable claim is made.
 
 ## PVM6: keyed transport over PVM4
 
