@@ -44,13 +44,17 @@
     "require_session_binding": true,
     "required_protection_flags": {
       "aegis_signed_self_integrity": true,
+      "guarded_pvm6_verifier": true,
+      "guarded_syscall_stubs": true,
       "keyed_integrity_hashes": true,
       "parallax_watchdog": true,
       "pvm6_all_transport_blocks_tagged": true,
       "pvm6_integrity_tag_bits": 16,
       "pvm6_keyed_transport": true,
       "pvm6_per_build_key": true,
-      "standard_restore_command_exposed": false
+      "randomized_watchdog_signal": true,
+      "standard_restore_command_exposed": false,
+      "watchdog_state_keyed_mac": true
     }
   },
   "schema": "parallax-aegis-policy-v1"
