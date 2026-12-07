@@ -1,6 +1,15 @@
 # Changelog
 
-## v6 (current)
+## v6.1 (current)
+
+- Added `scripts/parallax_config.py`: strict security configuration validator with Mode A/B certificate lock support and unknown-key rejection.
+- Added `scripts/validate_cert.py`: X.509 validity-window check and DER SHA-256 fingerprint for optional certificate lock.
+- Added `scripts/scan_secrets.py` CI gate for private-key/token/password patterns.
+- Added an LTO compatibility build to the Linux CI job (verified successful).
+- License tokens now carry a monotonically enforced `token_version` anti-rollback floor.
+- Added `SECURITY-CONFIGURATION.md` and expanded Aegis anchors to 58 files.
+
+## v6
 
 - Added server-side license tokens with artifact binding, replay ledger and signed revocation support.
 - Added deterministic SPDX-style SBOM generation and a reproducible benchmark harness with real CI-measured results.

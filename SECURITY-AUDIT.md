@@ -22,6 +22,10 @@ Baseline: v5 commit `33d8e1c`
 | Aegis inert rules | CONFIG ONLY | REMOVED | policy + tests | test asserts absence | PASS | policy digest changed | none | server decoy behaviour is outside policy |
 | Native build flags | PARTIAL | VERIFIED | workflows | build logs, ELF validation | PASS | toolchain fallback noted | packer size slightly lower | stub cannot use PAC/BTI/SCS |
 | Sanitizers | PARTIAL | VERIFIED for host vectors | `secure-packages.yml` | ASan/UBSan runs | PASS | no release change | CI only | production builds intentionally unsanitized |
+| Secure config / Mode A+B | MISSING | VERIFIED | `scripts/parallax_config.py`, `scripts/validate_cert.py`, `SECURITY-CONFIGURATION.md` | mode, expiry, unknown-key tests | PASS | opt-in | negligible | hardware attestation still absent |
+| Secret pattern scan | MISSING | VERIFIED | `scripts/scan_secrets.py` | CI gate | PASS | none | negligible | bounded pattern scanner, not full entropy scan |
+| LTO build | OFF | VERIFIED | `build-binaries.yml` | CI LTO build | PASS | no release change | longer CI build | release binary still non-LTO |
+| License anti-rollback | MISSING | VERIFIED | `scripts/parallax_license.py` | token version test | PASS | none | negligible | server must keep version floor current |
 | Hardware-backed trust | DOC ONLY | NOT IMPLEMENTED | `HARDWARE-SECURITY.md` | integration contract | N/A | requires app changes | N/A | no Keystore/StrongBox/Play Integrity code |
 | Instruction virtualization | DOC ONLY | NOT IMPLEMENTED | `LIMITATIONS.md` | none | N/A | N/A | N/A | transport transformation only |
 | PQ crypto | MISSING | NOT IMPLEMENTED | `CRYPTOGRAPHY.md` | none | N/A | N/A | N/A | no ML-KEM/ML-DSA; versioned signature field exists |
