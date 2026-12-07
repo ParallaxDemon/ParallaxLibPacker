@@ -171,7 +171,7 @@ jobs:
       - name: Sign Android build provenance
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
-          PARALLAX_ATTEST_KEY_B64: ${{ secrets.AEGIS_ROOT_KEY_B64 }}
+          PARALLAX_ATTEST_KEY_B64: ${{ secrets.PARALLAX_ATTEST_KEY_B64 }}
         run: |
           set -euo pipefail
           bash scripts/parallax-release-attest.sh parallax_android_arm64 \

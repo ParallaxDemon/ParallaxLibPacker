@@ -78,6 +78,10 @@ class AegisPolicyTest(unittest.TestCase):
         self.assertTrue(flags["cert_expiry_validation"])
         self.assertTrue(flags["secret_scan_enabled"])
         self.assertTrue(flags["lto_build_verified"])
+        self.assertTrue(flags["clang_build_verified"])
+        self.assertTrue(flags["independent_key_hierarchy"])
+        self.assertTrue(flags["immutable_release_identity"])
+        self.assertTrue(flags["deterministic_sbom_gate"])
         self.assertEqual(flags["license_token_version_floor"], 1)
         self.assertEqual(flags["pvm6_integrity_tag_bits"], 16)
         self.assertNotIn("require_release_attestation", rules)
@@ -271,6 +275,17 @@ class AegisIntegrationTest(unittest.TestCase):
                 ultra.aegis.ROOT = original_root
                 ultra.reset_verdict()
 
+
+    def test_independent_public_keys(self) -> None:
+        names = ("aegis-verify.pub", "attest-verify.pub",
+                 "provenance-verify.pub", "license-verify.pub",
+                 "revocation-verify.pub")
+        keys = []
+        for name in names:
+            data = (Path(__file__).resolve().parents[1] / "security" / name).read_bytes()
+            self.assertEqual(len(data), 32)
+            keys.append(data)
+        self.assertEqual(len(set(keys)), len(names))
 
     def test_revoked_key_and_stale_version_are_rejected(self) -> None:
         policy, digest = aegis.load_policy()

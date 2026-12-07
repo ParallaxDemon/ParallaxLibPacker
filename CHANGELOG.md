@@ -1,6 +1,15 @@
 # Changelog
 
-## v6.1 (current)
+## v7.0 (current)
+
+- Separated trust keys into five independent Ed25519 pairs: Aegis policy, release attestation, provenance, license and revocation. Public halves committed; private halves only in GitHub secrets.
+- Release attestation now verifies against `security/attest-verify.pub`, not the Aegis root key.
+- Added immutable commit-pinned release `parallax-v7-<shortsha>` alongside the mutable `latest` tag.
+- Added a Clang compatibility build and enforced deterministic SBOM generation in CI.
+- Added `KEY-MANAGEMENT.md` with rotation, expiration, revocation and compromise-response procedures.
+- Native PAC/BTI/SCS/CFI shadow stack, native 128-bit AEAD transport and hardware-backed client integration remain explicitly NOT IMPLEMENTED and documented as such.
+
+## v6.1
 
 - Added `scripts/parallax_config.py`: strict security configuration validator with Mode A/B certificate lock support and unknown-key rejection.
 - Added `scripts/validate_cert.py`: X.509 validity-window check and DER SHA-256 fingerprint for optional certificate lock.

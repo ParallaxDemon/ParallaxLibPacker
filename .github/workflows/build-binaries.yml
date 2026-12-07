@@ -154,6 +154,21 @@ jobs:
             -DUPX_CONFIG_CMAKE_DISABLE_TEST=ON
           cmake --build build-lto --config Release --parallel
 
+      - name: Clang compatibility build
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v clang >/dev/null 2>&1 || { echo "clang required" >&2; exit 1; }
+          cmake -S "$SOURCE_DIR" -B build-clang -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_C_FLAGS_RELEASE="-O2 -DNDEBUG -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fvisibility=hidden" \
+            -DCMAKE_CXX_FLAGS_RELEASE="-O2 -DNDEBUG -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fvisibility=hidden" \
+            -DUPX_CONFIG_DISABLE_GITREV=ON -DUPX_CONFIG_DISABLE_SANITIZE=ON \
+            -DUPX_CONFIG_DISABLE_WERROR=ON -DUPX_CONFIG_DISABLE_WSTRICT=ON \
+            -DUPX_CONFIG_CMAKE_DISABLE_TEST=ON
+          cmake --build build-clang --config Release --parallel
+
       - name: Benchmark native packer
         shell: bash
         run: |
@@ -367,7 +382,7 @@ jobs:
       - name: Sign Linux build provenance
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
-          PARALLAX_ATTEST_KEY_B64: ${{ secrets.AEGIS_ROOT_KEY_B64 }}
+          PARALLAX_ATTEST_KEY_B64: ${{ secrets.PARALLAX_ATTEST_KEY_B64 }}
         run: |
           set -euo pipefail
           bash scripts/parallax-release-attest.sh parallax_linux \
@@ -611,7 +626,7 @@ jobs:
       - name: Sign Linux ARM64 build provenance
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
-          PARALLAX_ATTEST_KEY_B64: ${{ secrets.AEGIS_ROOT_KEY_B64 }}
+          PARALLAX_ATTEST_KEY_B64: ${{ secrets.PARALLAX_ATTEST_KEY_B64 }}
         run: |
           set -euo pipefail
           bash scripts/parallax-release-attest.sh parallax_linux_arm64 \
@@ -815,7 +830,7 @@ jobs:
       - name: Sign Windows build provenance
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
-          PARALLAX_ATTEST_KEY_B64: ${{ secrets.AEGIS_ROOT_KEY_B64 }}
+          PARALLAX_ATTEST_KEY_B64: ${{ secrets.PARALLAX_ATTEST_KEY_B64 }}
         run: |
           set -euo pipefail
           bash scripts/parallax-release-attest.sh \
@@ -836,3 +851,26 @@ jobs:
             dist/ParallaxLibPacker-windows-x64.exe.sha256 \
             dist/ParallaxLibPacker-windows-x64.exe.attestation.json \
             dist/ParallaxLibPacker-windows-x64.exe.build.json --clobber
+
+  release-identity:
+    name: Immutable release identity
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build-linux, build-linux-arm64, build-windows]
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Publish commit-pinned release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="parallax-v7-${GITHUB_SHA::7}"
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --title "ParallaxLibPacker Ultra v7 ($TAG)" \
+              --notes "Immutable release for commit ${GITHUB_SHA}. Verify attestations with security/attest-verify.pub." || true
+          mkdir -p artifacts
+          gh release download parallax-ultra-v3-latest --dir artifacts --clobber
+          gh release upload "$TAG" artifacts/* --clobber
+          (cd artifacts && sha256sum * > SHA256SUMS)
+          gh release upload "$TAG" artifacts/SHA256SUMS --clobber

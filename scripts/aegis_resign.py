@@ -51,7 +51,12 @@ ANCHORED = [
     "COMPATIBILITY.md",
     "CRYPTOGRAPHY.md",
     "HARDWARE-SECURITY.md",
+    "KEY-MANAGEMENT.md",
     "LICENSE",
+    "security/attest-verify.pub",
+    "security/license-verify.pub",
+    "security/provenance-verify.pub",
+    "security/revocation-verify.pub",
     "LIMITATIONS.md",
     "MIGRATION.md",
     "SECURITY-AUDIT.md",
@@ -157,6 +162,10 @@ def main() -> int:
         "cert_expiry_validation": True,
         "secret_scan_enabled": True,
         "lto_build_verified": True,
+        "clang_build_verified": True,
+        "independent_key_hierarchy": True,
+        "immutable_release_identity": True,
+        "deterministic_sbom_gate": True,
         "license_token_version_floor": 1,
     }
 

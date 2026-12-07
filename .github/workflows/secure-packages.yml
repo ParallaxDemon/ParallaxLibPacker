@@ -94,8 +94,13 @@ jobs:
             tests/fuzz_pvm6.c -o /tmp/fuzz-pvm6
           /tmp/fuzz-pvm6 -runs=5000 -max_len=8192
 
-      - name: Generate SBOM
-        run: python scripts/generate_sbom.py --out sbom.spdx.json
+      - name: Generate and validate deterministic SBOM
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/generate_sbom.py --out sbom.spdx.json
+          python scripts/generate_sbom.py --out sbom.check.json
+          diff -u sbom.spdx.json sbom.check.json
 
       - name: Upload SBOM
         uses: actions/upload-artifact@v4

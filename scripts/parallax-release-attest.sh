@@ -48,6 +48,6 @@ python3 scripts/parallax_provenance.py create "dist/$BIN" \
   --manifest "dist/${BIN}.build.json" \
   --signing-key attest.key --out "$ATTEST"
 python3 scripts/parallax_provenance.py verify "dist/$BIN" \
-  --envelope "$ATTEST" --public-key security/aegis-verify.pub \
+  --envelope "$ATTEST" --public-key security/attest-verify.pub \
   --expected-repository "$REPOSITORY"
 rm -f attest.key
