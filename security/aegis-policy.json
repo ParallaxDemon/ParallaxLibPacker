@@ -102,7 +102,6 @@
       "pvm6_keyed_transport": true,
       "pvm6_per_build_key": true,
       "randomized_watchdog_signal": true,
-      "safe_dlclose_lifecycle": true,
       "sbom_generated": true,
       "secret_scan_enabled": true,
       "standard_restore_command_exposed": false,
