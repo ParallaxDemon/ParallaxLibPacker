@@ -26,7 +26,23 @@ def render_key(key: bytes) -> str:
         "",
     ]
     lines.extend(f"#define PARALLAX_PVM6_K{i} 0x{w:08x}u" for i, w in enumerate(words))
-    lines.append("")
+    # Runtime layout diversification: signal, tick interval and state-MAC salt
+    # all derive from the same per-build key, so a patch learned from one build
+    # does not transfer to the next one.
+    def rotl32(x: int, n: int) -> int:
+        return ((x << n) | (x >> (32 - n))) & 0xFFFFFFFF
+
+    signal = 40 + (words[0] % 7)
+    interval = 1 + (words[1] % 2)
+    salt0 = words[2] ^ rotl32(words[3], 7)
+    salt1 = words[4] ^ rotl32(words[5], 11)
+    lines.extend([
+        f"#define PARALLAX_PVM6_SIGNAL {signal}",
+        f"#define PARALLAX_PVM6_INTERVAL_SEC {interval}",
+        f"#define PARALLAX_PVM6_STATE_SALT0 0x{salt0:08x}u",
+        f"#define PARALLAX_PVM6_STATE_SALT1 0x{salt1:08x}u",
+        "",
+    ])
     return "\n".join(lines)
 
 

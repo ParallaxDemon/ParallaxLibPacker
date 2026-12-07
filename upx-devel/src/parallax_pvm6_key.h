@@ -2,11 +2,15 @@
 // Per-build value. CI overwrites this header before stub regeneration.
 #pragma once
 
-#define PARALLAX_PVM6_K0 0xfa6c43a1u
-#define PARALLAX_PVM6_K1 0xc869c583u
-#define PARALLAX_PVM6_K2 0xca72056eu
-#define PARALLAX_PVM6_K3 0xb4806cb5u
-#define PARALLAX_PVM6_K4 0xcc22e0d9u
-#define PARALLAX_PVM6_K5 0xe02af9fbu
-#define PARALLAX_PVM6_K6 0x32479f09u
-#define PARALLAX_PVM6_K7 0x2654061fu
+#define PARALLAX_PVM6_K0 0x95fbd0d7u
+#define PARALLAX_PVM6_K1 0x13bf0b47u
+#define PARALLAX_PVM6_K2 0x27108909u
+#define PARALLAX_PVM6_K3 0xdb3ff2f8u
+#define PARALLAX_PVM6_K4 0x7e100333u
+#define PARALLAX_PVM6_K5 0xbf77d5f1u
+#define PARALLAX_PVM6_K6 0xbb50e92cu
+#define PARALLAX_PVM6_K7 0xf04f3584u
+#define PARALLAX_PVM6_SIGNAL 44
+#define PARALLAX_PVM6_INTERVAL_SEC 2
+#define PARALLAX_PVM6_STATE_SALT0 0xb8e9f564u
+#define PARALLAX_PVM6_STATE_SALT1 0xc0bf8ec8u

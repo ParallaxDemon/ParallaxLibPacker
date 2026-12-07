@@ -58,6 +58,10 @@ class AegisPolicyTest(unittest.TestCase):
         self.assertTrue(flags["pvm6_per_build_key"])
         self.assertTrue(flags["pvm6_all_transport_blocks_tagged"])
         self.assertTrue(flags["keyed_integrity_hashes"])
+        self.assertTrue(flags["watchdog_state_keyed_mac"])
+        self.assertTrue(flags["randomized_watchdog_signal"])
+        self.assertTrue(flags["guarded_syscall_stubs"])
+        self.assertTrue(flags["guarded_pvm6_verifier"])
         self.assertEqual(flags["pvm6_integrity_tag_bits"], 16)
         self.assertTrue(rules["require_release_attestation"])
 

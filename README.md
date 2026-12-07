@@ -12,7 +12,7 @@ PVM4 remains the reversible four-stage diversification layer. PVM6 wraps every t
 2. **ChaCha-shaped keystream** — block bytes are XORed with a stream derived from the build key, program id, block sizes, method and lane. Static byte signatures no longer identify a known UPX block.
 3. **16-bit keyed integrity tag** — carried in `b_ftid`/`b_cto8` of each `b_info`. The runtime verifies the tag before decoding; a mismatch zeroes the private block and terminates with `err_exit(96)` before the decompressor sees it.
 
-The runtime additionally salts its self-integrity hashes with the per-build key, so a patcher cannot recompute stored hashes with a public constant. Code guards now also cover the signal handler, inline-hook check, prologue comparison and relocation-table parser.
+The runtime additionally salts its self-integrity hashes with the per-build key, so a patcher cannot recompute stored hashes with a public constant. Code guards cover the PVM6 verifier, signal handler, inline-hook check, prologue comparison, relocation parser and the `exit_group`/`rt_sigaction`/`timer_settime` syscall bridges. The watchdog state carries a keyed MAC over its immutable layout, and both the watchdog signal number and tick interval are randomized per build.
 
 PVM6 is anti-patch engineering, not full-library encryption: the build key is present in the executable and a rooted runtime dump is still outside this layer's guarantee. A legacy PVM4-tagged block is still decoded for backward compatibility, but the v4 packer never emits one.
 

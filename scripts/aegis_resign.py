@@ -103,6 +103,10 @@ def main() -> int:
         "pvm6_per_build_key": True,
         "pvm6_all_transport_blocks_tagged": True,
         "keyed_integrity_hashes": True,
+        "watchdog_state_keyed_mac": True,
+        "randomized_watchdog_signal": True,
+        "guarded_syscall_stubs": True,
+        "guarded_pvm6_verifier": True,
     }
 
     raw = (json.dumps(policy, sort_keys=True, indent=2) + "\n").encode("utf-8")

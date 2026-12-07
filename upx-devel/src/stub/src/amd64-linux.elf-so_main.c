@@ -206,6 +206,16 @@ xread(Extent *x, char *buf, size_t count)
 int f_expand( // .globl in $(ARCH)-linux.elf-so_fold.S
     nrv_byte const *binfo, nrv_byte *dst, size_t *dstlen);
 
+/* Noinline so the PVM6 verifier itself can be code-guarded. */
+static __attribute__((noinline)) int parallax_pvm6_open_guarded(
+        unsigned char *data, size_t len,
+        uint32_t program_id, uint32_t unc_len, uint32_t cpr_len,
+        unsigned char method, unsigned char tag,
+        unsigned char ftid, unsigned char cto) {
+    return parallax_pvm6_open(data, len, program_id, unc_len, cpr_len,
+                              method, tag, ftid, cto);
+}
+
 static void
 unpackExtent(
     Extent *const xi,  // input includes struct b_info
@@ -257,7 +267,7 @@ ERR_LAB
                 err_exit(9);
             }
             if (parallax_pvm6_is_tag(h.b_unused)) {
-                if (parallax_pvm6_open(
+                if (parallax_pvm6_open_guarded(
                             (unsigned char *)xi->buf,
                             h.sz_cpr,
                             pvm_program_id,
@@ -426,8 +436,16 @@ typedef struct {
  */
 
 #define PARALLAX_WD_MAGIC 0x50584c47u /* "PXLG" */
-#define PARALLAX_WD_SIGNAL 45
-#define PARALLAX_WD_INTERVAL_SEC 1
+/* Signal number and tick interval are per-build values from the PVM6 key
+   header, so a patch keyed to one build's signal/timer does not transfer. */
+#ifndef PARALLAX_PVM6_SIGNAL
+#  define PARALLAX_PVM6_SIGNAL 45
+#endif
+#ifndef PARALLAX_PVM6_INTERVAL_SEC
+#  define PARALLAX_PVM6_INTERVAL_SEC 1
+#endif
+#define PARALLAX_WD_SIGNAL PARALLAX_PVM6_SIGNAL
+#define PARALLAX_WD_INTERVAL_SEC PARALLAX_PVM6_INTERVAL_SEC
 #define PARALLAX_WD_MAX_GUARDS 16384
 #define PARALLAX_WD_MAX_SEGMENTS 32
 #define PARALLAX_WD_MAX_SEGMENT_BYTES (8u * 1024u * 1024u)
@@ -508,6 +526,7 @@ typedef struct {
     Elf64_Addr ssl_hi;
     int timer_id;
     uint32_t reserved1;
+    uint64_t state_mac;   /* keyed MAC over the immutable watchdog layout */
     ParallaxGuard64 guards[PARALLAX_WD_MAX_GUARDS];
     ParallaxSegment64 segments[PARALLAX_WD_MAX_SEGMENTS];
     ParallaxCodeGuard64 code_guards[PARALLAX_WD_MAX_CODE_GUARDS];
@@ -1643,6 +1662,43 @@ static PARALLAX_NOINLINE uint64_t parallax_hash_bytes(void const *ptr, size_t le
     return h;
 }
 
+/* Keyed MAC over the watchdog's immutable layout. Mutable tick/self-trust
+   fields are excluded, so legitimate window changes never invalidate it. */
+static PARALLAX_NOINLINE uint64_t parallax_state_mac(
+        ParallaxWatchdogState const *st) {
+    uint64_t h = 0x9e3779b97f4a7c15ull
+        ^ (((uint64_t)PARALLAX_PVM6_STATE_SALT0) << 32)
+        ^ (uint64_t)PARALLAX_PVM6_STATE_SALT1;
+    uint32_t i;
+#define PX_MAC(v) do {                                                        \
+        h ^= (uint64_t)(v);                                                    \
+        h *= 0x100000001b3ull;                                                 \
+        h ^= h >> 29;                                                          \
+    } while (0)
+    PX_MAC(st->magic);
+    PX_MAC(st->n_guards);
+    PX_MAC(st->n_segments);
+    PX_MAC(st->n_code_guards);
+    PX_MAC(st->timer_id);
+    PX_MAC(st->reserved1);
+    PX_MAC(st->module_lo);
+    PX_MAC(st->module_hi);
+    PX_MAC(st->libc_lo);
+    PX_MAC(st->libc_hi);
+    PX_MAC(st->curl_lo);
+    PX_MAC(st->curl_hi);
+    PX_MAC(st->ssl_lo);
+    PX_MAC(st->ssl_hi);
+    for (i = 0; i < st->n_code_guards; ++i) {
+        ParallaxCodeGuard64 const *cg = &st->code_guards[i];
+        PX_MAC(cg->addr);
+        PX_MAC(cg->hash);
+        PX_MAC(cg->len);
+    }
+#undef PX_MAC
+    return h;
+}
+
 static __attribute__((unused)) int parallax_owner_range(
         unsigned owner,
         ParallaxWatchdogState const *st,
@@ -2014,6 +2070,10 @@ static void parallax_watchdog_tick(ParallaxWatchdogState *st) {
     uint32_t i;
     if (!st || st->magic != PARALLAX_WD_MAGIC || st->reserved1 != 0)
         return;
+    if (parallax_state_mac(st) != st->state_mac) {
+        parallax_mark_tampered(st);
+        return;
+    }
 
     /* The self-trust window authorizes changes to the protected module, not
        to the independent loader. Check its frozen code on every tick, even
@@ -2530,6 +2590,11 @@ static int parallax_install_guards(
     /* Freeze only the active self-integrity implementation. Environment,
        root, tracer and foreign-module scanners are deliberately excluded. */
     if (parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_mark_tampered) ||
+        parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_pvm6_open_guarded) ||
+        parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_state_mac) ||
+        parallax_code_guard_add(st, (void const *)(uintptr_t)&exit_group) ||
+        parallax_code_guard_add(st, (void const *)(uintptr_t)&rt_sigaction) ||
+        parallax_code_guard_add(st, (void const *)(uintptr_t)&timer_settime) ||
         parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_watchdog_handler) ||
         parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_watchdog_tick) ||
         parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_inline_hook) ||
@@ -2552,6 +2617,7 @@ static int parallax_install_guards(
 
     if (!parallax_watchdog_start(st))
         return 1;
+    st->state_mac = parallax_state_mac(st);
     *out_st = st;
     return 0;
 }

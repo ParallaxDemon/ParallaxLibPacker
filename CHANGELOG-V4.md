@@ -15,8 +15,15 @@ GitHub Actions; nothing in this release is compiled on a device.
   keystream and PVM4, clears the private transport fields, and exits on a
   mismatch before decompression. Legacy PVM4 blocks still decode.
 - `parallax_hash_bytes()` is salted with the per-build key; code guards now
-  include the signal handler, inline-hook check, prologue comparison and
-  relocation parser in addition to the previous 15 functions.
+  include the PVM6 verifier, signal handler, inline-hook check, prologue
+  comparison, relocation parser and the `exit_group`/`rt_sigaction`/
+  `timer_settime` syscall bridges.
+- Watchdog state has a keyed MAC over its immutable layout; `reserved1`, timer
+  id, module/owner ranges and the frozen code-guard table are covered. Mutable
+  tick/self-trust fields are excluded so the legitimate trust window still works.
+- Watchdog signal number and tick interval are derived from the per-build PVM6
+  key (`parallax_pvm6_keygen.py`), so offset/signal patch scripts do not
+  transfer between builds.
 
 ## Trust chain
 
