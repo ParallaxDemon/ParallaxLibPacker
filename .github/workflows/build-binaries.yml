@@ -139,6 +139,19 @@ jobs:
       - name: Build Linux
         run: cmake --build build-linux --config Release --parallel
 
+      - name: Benchmark native packer
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/benchmark.py --packer build-linux/upx \
+            --iterations 3 --out benchmark.json
+
+      - name: Upload native benchmark
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-native
+          path: benchmark.json
+
       - name: Protect real ARM64 strlen sample
         shell: bash
         run: |

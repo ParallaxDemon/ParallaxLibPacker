@@ -40,7 +40,8 @@ def timed(callable_, iterations: int) -> dict:
     return {
         "iterations": iterations,
         "median_ms": round(statistics.median(samples), 3),
-        "p95_ms": round(sorted(samples)[int(len(samples) * 0.95) - 1], 3),
+        "p95_ms": round(sorted(samples)[
+            max(0, -(-len(samples) * 95 // 100) - 1)], 3),
     }
 
 

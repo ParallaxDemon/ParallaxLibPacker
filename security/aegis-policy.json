@@ -1,7 +1,7 @@
 {
   "anchors": {
     ".github/workflows/build-android.yml": "42cf9d8450f0f7cb0932ca329bbe28e4a654cf8066d62462d5e8a4571e4128fb",
-    ".github/workflows/build-binaries.yml": "6019f1e30b0a67f5274901b22127f11379e677cbdb657ec3e57c369094596411",
+    ".github/workflows/build-binaries.yml": "4ded25765dff43a666fe5ec556a26f3a430aa79fa65d2b37e6d667386c99cc8f",
     ".github/workflows/secure-packages.yml": "c31127601f99431f0b582d8309c9e91d57b5480fe9520328c573e1e73b78bb98",
     "ARCHITECTURE.md": "82bfc5f2f0440351e5fe17486e8169862fe712ee702e9a1142d5c2e29317bf7a",
     "BUILD.md": "ff03b22a9441cf1d774317f959ad1da6c99ba662a0746ce54704dc8f36e2c526",
@@ -20,7 +20,7 @@
     "android-hardening/EndpointEnvelopeSigner.php": "6c98abc7a7a8c6ff5bbc9affc9dde33584be83967ef62136f919058efef7c2a2",
     "android-hardening/ParallaxSignedEndpoint.java": "ddd1645af5777784800417c5fe29b5d5f56328326019db720d5886ba1aa3253b",
     "scripts/aegis_resign.py": "c2a544993627506fabbfd0548be025172a0572334068472fda30e33000606d23",
-    "scripts/benchmark.py": "1158d6e289f18eaceea5be53b84a5e1e696d15dfaf1e857f57279e2a9dca1406",
+    "scripts/benchmark.py": "cc132586af3b587800a81744386e42aca24f8f604cc71768143bfb77de552d0e",
     "scripts/generate_sbom.py": "d499bf0a5c598997aa16e946cef161c4a5c7f190570cbbd24b270823096fa87a",
     "scripts/parallax-client-only.sh": "d59bc0563f5460725dda1a645b490fd7acdb9c199b9cc6fa1d877f1a936a768c",
     "scripts/parallax-release-attest.sh": "57c3bd311d8609fd62e416202de494060b5367f4fd2615972549234de0c84914",
