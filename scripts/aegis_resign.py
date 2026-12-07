@@ -121,6 +121,9 @@ def main() -> int:
         if not target.is_file():
             raise SystemExit(f"anchored file missing: {name}")
         anchors[name] = hashlib.sha256(target.read_bytes()).hexdigest()
+    for name in list(anchors):
+        if not (ROOT / name).is_file():
+            anchors.pop(name, None)
     policy["anchors"] = dict(sorted(anchors.items()))
     policy["profile"] = "parallax-pvm6-arm64-v4+aegis-2"
     policy["schema"] = "parallax-aegis-policy-v1"
