@@ -22,7 +22,7 @@
     "THREAT_MODEL.md": "4a9b3ebb88b36706264b41fda1a58e28f693156cb20af0d8f24f3bfd0be8776b",
     "android-hardening/EndpointEnvelopeSigner.php": "6c98abc7a7a8c6ff5bbc9affc9dde33584be83967ef62136f919058efef7c2a2",
     "android-hardening/ParallaxSignedEndpoint.java": "ddd1645af5777784800417c5fe29b5d5f56328326019db720d5886ba1aa3253b",
-    "scripts/aegis_resign.py": "7cba83b817b1371142bfab6bc7094afe7afcd69312eaba0963e608a0b2b9a6e4",
+    "scripts/aegis_resign.py": "055fa044b2ce49bf703566027d34b002f0584dc87e73be765877a1a6be26777b",
     "scripts/benchmark.py": "cc132586af3b587800a81744386e42aca24f8f604cc71768143bfb77de552d0e",
     "scripts/generate_sbom.py": "1b6bfcf701ba57a0c8011063fa914fcf1a42e1e8261d49e26629873cefaa038d",
     "scripts/parallax-client-only.sh": "d59bc0563f5460725dda1a645b490fd7acdb9c199b9cc6fa1d877f1a936a768c",

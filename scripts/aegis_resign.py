@@ -134,6 +134,7 @@ def main() -> int:
                   "decoy_on_tamper", "nonce_replay_cache_ttl_seconds"):
         rules.pop(inert, None)
     rules["require_keyed_integrity_hashes"] = True
+    rules.get("required_protection_flags", {}).pop("safe_dlclose_lifecycle", None)
     rules["min_profile_version"] = "5.0"
     rules.setdefault("revoked_key_ids", [])
     rules["required_protection_flags"] = {
