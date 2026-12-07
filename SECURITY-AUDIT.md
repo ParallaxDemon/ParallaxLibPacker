@@ -1,6 +1,6 @@
 # ParallaxLibPacker Ultra v6 — final security audit
 
-Source commit: `1a65ccf169950cd1ce157d5ba3b0caa42b83764c`
+Source commit: `88504b29459b3b359adb5e5b55d8825123cd29ca`
 Audit date: 2026-12-07
 Baseline: v5 commit `33d8e1c`
 
@@ -72,10 +72,10 @@ No device performance figures are claimed.
 
 | Artifact | SHA-256 |
 | --- | --- |
-| `parallax_linux` | `5fe5e2d79525d5ce4aeb7457aeb3a86371b01adbc6a5ece0a8386868f3863238` |
-| `parallax_linux_arm64` | `9588eba5117fd76a7b32c0f04e1b6a5d9e94d74e691089556081d93153fec6e9` |
-| `parallax_android_arm64` | `5e0b09ddf317dc25fa099276cae36f189b587d0fd5a4bf8fd57fdaa079d5e2e8` |
-| `ParallaxLibPacker-windows-x64.exe` | `b301ce65ace770ec38b1af64ec826cf13d16aa5c1249c9bd2e3415cc4440af3a` |
+| `parallax_linux` | `175e0741395f2ba3cde79e93f9aa40e85289c5095166f3fb6f94ce1df704d8a9` |
+| `parallax_linux_arm64` | `b5e340d84da692ab0be03827b771ba2b4bfa41e69fb0239fce85184bd9ec347b` |
+| `parallax_android_arm64` | `ce5517942ca8f1f3cc06ef1c12542a2f5fb4f54b09aefe434184c4f9e689db7e` |
+| `ParallaxLibPacker-windows-x64.exe` | `ced55999ca5b850bbb8ec31fe1aa2355c063043d2d217e8f490b4d77e9d1656c` |
 
 ## Remaining attack surface and debt
 
