@@ -139,6 +139,21 @@ jobs:
       - name: Build Linux
         run: cmake --build build-linux --config Release --parallel
 
+      - name: LTO compatibility build
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S "$SOURCE_DIR" -B build-lto -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON \
+            -DCMAKE_C_FLAGS_RELEASE="-O2 -DNDEBUG -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fvisibility=hidden" \
+            -DCMAKE_CXX_FLAGS_RELEASE="-O2 -DNDEBUG -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fvisibility=hidden" \
+            -DCMAKE_EXE_LINKER_FLAGS="-static -static-libgcc -static-libstdc++ -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack" \
+            -DUPX_CONFIG_DISABLE_GITREV=ON -DUPX_CONFIG_DISABLE_SANITIZE=ON \
+            -DUPX_CONFIG_DISABLE_WERROR=ON -DUPX_CONFIG_DISABLE_WSTRICT=ON \
+            -DUPX_CONFIG_CMAKE_DISABLE_TEST=ON
+          cmake --build build-lto --config Release --parallel
+
       - name: Benchmark native packer
         shell: bash
         run: |

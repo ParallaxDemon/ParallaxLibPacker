@@ -23,6 +23,7 @@ if _SCRIPT_DIR not in sys.path:
 import parallax_cryptography as crypto
 
 SCHEMA = "parallax-license-v1"
+TOKEN_VERSION = 1
 DEFAULT_TTL = 86400
 
 
@@ -52,6 +53,7 @@ def issue(license_id: str, device_id: str, signing_key: Path,
     now = int(time.time())
     payload = {
         "schema": SCHEMA,
+        "token_version": TOKEN_VERSION,
         "license_id": license_id,
         "device_id": device_id,
         "nonce": b64u(nonce),
@@ -80,6 +82,8 @@ def verify(token: str, public_key: Path,
         raise LicenseError("invalid payload") from exc
     if payload.get("schema") != SCHEMA:
         raise LicenseError("unsupported license schema")
+    if int(payload.get("token_version", 0)) < TOKEN_VERSION:
+        raise LicenseError("license token version below minimum")
     now = int(time.time())
     if int(payload.get("iat", 0)) > now + 60:
         raise LicenseError("token issued in the future")

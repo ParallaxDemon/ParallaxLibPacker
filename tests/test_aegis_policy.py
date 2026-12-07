@@ -74,6 +74,11 @@ class AegisPolicyTest(unittest.TestCase):
         self.assertTrue(flags["elf_section_header_validation"])
         self.assertTrue(flags["nonce_ledger_never_pruned"])
         self.assertTrue(flags["license_replay_protection"])
+        self.assertTrue(flags["certificate_config_validation"])
+        self.assertTrue(flags["cert_expiry_validation"])
+        self.assertTrue(flags["secret_scan_enabled"])
+        self.assertTrue(flags["lto_build_verified"])
+        self.assertEqual(flags["license_token_version_floor"], 1)
         self.assertEqual(flags["pvm6_integrity_tag_bits"], 16)
         self.assertNotIn("require_release_attestation", rules)
 
