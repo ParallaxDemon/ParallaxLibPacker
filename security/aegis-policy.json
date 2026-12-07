@@ -24,7 +24,7 @@
     "android-hardening/ParallaxSignedEndpoint.java": "ddd1645af5777784800417c5fe29b5d5f56328326019db720d5886ba1aa3253b",
     "scripts/aegis_resign.py": "0056cfa8103f1698d28e0df8899c57adec3e9952cbaf3f4546e85cd5852d4ea2",
     "scripts/benchmark.py": "cc132586af3b587800a81744386e42aca24f8f604cc71768143bfb77de552d0e",
-    "scripts/generate_sbom.py": "d499bf0a5c598997aa16e946cef161c4a5c7f190570cbbd24b270823096fa87a",
+    "scripts/generate_sbom.py": "1b6bfcf701ba57a0c8011063fa914fcf1a42e1e8261d49e26629873cefaa038d",
     "scripts/parallax-client-only.sh": "d59bc0563f5460725dda1a645b490fd7acdb9c199b9cc6fa1d877f1a936a768c",
     "scripts/parallax-release-attest.sh": "808cdf6f84bd03c7ee46df7cd1a224131065a4ea169fa76dc1efe81d43cccfee",
     "scripts/parallax-secure-pack.sh": "ac728febd66c32d39f9e81d4647090ec6f8d06ea85b05787dc7307ad4e31932f",

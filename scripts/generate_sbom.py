@@ -63,6 +63,8 @@ def build_sbom(out_path: Path | None = None) -> dict:
             continue
         if excluded and path.resolve() == excluded:
             continue
+        if path.name.startswith("sbom") and path.suffix == ".json":
+            continue
         rel = path.relative_to(ROOT).as_posix()
         files.append({
             "fileName": "./" + rel,
