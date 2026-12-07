@@ -28,6 +28,7 @@ if _SCRIPT_DIR not in sys.path:
     sys.path.insert(0, _SCRIPT_DIR)
 import parallax_aegis as aegis
 import parallax_provenance as provenance
+import parallax_cryptography as cryptography_v5
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import (
@@ -43,7 +44,10 @@ SCHEMA = "parallax-ultra-manifest-v3"
 PROFILE = "parallax-pvm6-arm64-v4"
 MAX_LIB_SIZE = 1024 * 1024 * 1024
 PT_LOAD = 1
+PT_DYNAMIC = 2
+PT_INTERP = 3
 PT_GNU_STACK = 0x6474E551
+PT_GNU_RELRO = 0x6474E552
 PF_X = 1
 PF_W = 2
 ET_DYN = 3
@@ -97,7 +101,7 @@ def read_exact(path: Path, offset: int, size: int) -> bytes:
     return data
 
 
-def inspect_arm64_shared_elf(path: Path) -> dict:
+def inspect_arm64_shared_elf(path: Path, strict: bool = False) -> dict:
     if path.is_symlink():
         raise UltraError("symlink inputs/outputs are not accepted")
     st = path.stat()
@@ -109,6 +113,10 @@ def inspect_arm64_shared_elf(path: Path) -> dict:
         raise UltraError("input is not ELF")
     if hdr[4] != 2 or hdr[5] != 1:
         raise UltraError("only little-endian ELF64 is supported")
+    if hdr[6] != 1 or struct.unpack_from("<I", hdr, 20)[0] != 1:
+        raise UltraError("invalid ELF version")
+    if struct.unpack_from("<H", hdr, 52)[0] != 64:
+        raise UltraError("invalid ELF header size")
 
     e_type, e_machine = struct.unpack_from("<HH", hdr, 16)
     if e_type != ET_DYN:
@@ -116,7 +124,13 @@ def inspect_arm64_shared_elf(path: Path) -> dict:
     if e_machine != EM_AARCH64:
         raise UltraError("ultra profile currently supports ARM64/AArch64 only")
 
+    e_entry = struct.unpack_from("<Q", hdr, 24)[0]
+    e_flags = struct.unpack_from("<I", hdr, 48)[0]
+    if e_flags != 0:
+        raise UltraError("unsupported AArch64 ELF flags")
     e_phoff = struct.unpack_from("<Q", hdr, 32)[0]
+    if e_phoff < 64 or e_phoff % 8:
+        raise UltraError("invalid program-header offset")
     e_phentsize = struct.unpack_from("<H", hdr, 54)[0]
     e_phnum = struct.unpack_from("<H", hdr, 56)[0]
     if e_phentsize != 56 or not (1 <= e_phnum <= 256):
@@ -129,6 +143,9 @@ def inspect_arm64_shared_elf(path: Path) -> dict:
     load_count = 0
     stack_seen = False
     relro_safe = True
+    dynamic_seen = False
+    relro_seen = False
+    load_ranges: list[tuple[int, int, int, int]] = []
     for i in range(e_phnum):
         off = i * e_phentsize
         p_type, p_flags = struct.unpack_from("<II", phdrs, off)
@@ -139,11 +156,26 @@ def inspect_arm64_shared_elf(path: Path) -> dict:
             raise UltraError("PT segment outside file")
         if p_memsz < p_filesz:
             raise UltraError("PT segment memsz smaller than filesz")
+        if p_align not in (0, 1) and (p_align & (p_align - 1)):
+            raise UltraError("invalid segment alignment")
+        if p_type == PT_INTERP:
+            raise UltraError("PT_INTERP is not allowed in a protected library")
         if p_type == PT_LOAD:
             load_count += 1
             if (p_flags & PF_W) and (p_flags & PF_X):
                 relro_safe = False
                 raise UltraError("RWX PT_LOAD rejected")
+            if strict and p_align > 1 and (p_vaddr - p_offset) % p_align:
+                raise UltraError("PT_LOAD vaddr/offset congruence violation")
+            if p_filesz:
+                load_ranges.append((p_offset, p_offset + p_filesz,
+                                    p_vaddr, p_vaddr + p_memsz))
+        elif p_type == PT_DYNAMIC:
+            dynamic_seen = True
+            if p_filesz % 16:
+                raise UltraError("PT_DYNAMIC size is not a multiple of 16")
+        elif p_type == PT_GNU_RELRO:
+            relro_seen = True
         elif p_type == PT_GNU_STACK:
             stack_seen = True
             if p_flags & PF_X:
@@ -151,6 +183,17 @@ def inspect_arm64_shared_elf(path: Path) -> dict:
 
     if load_count == 0:
         raise UltraError("ELF contains no PT_LOAD")
+    ordered = sorted(load_ranges)
+    for previous, current in zip(ordered, ordered[1:]):
+        if current[0] < previous[1]:
+            raise UltraError("overlapping PT_LOAD file ranges")
+    if e_entry and not any(lo_v <= e_entry < hi_v
+                           for _, _, lo_v, hi_v in load_ranges):
+        raise UltraError("entry point outside PT_LOAD ranges")
+    if strict and not dynamic_seen:
+        raise UltraError("PT_DYNAMIC missing")
+    if strict and not relro_seen:
+        raise UltraError("PT_GNU_RELRO missing")
     return {
         "elf_class": 64,
         "machine": "AArch64",
@@ -158,6 +201,8 @@ def inspect_arm64_shared_elf(path: Path) -> dict:
         "program_headers": e_phnum,
         "load_segments": load_count,
         "gnu_stack_present": stack_seen,
+        "dynamic_present": dynamic_seen,
+        "relro_present": relro_seen,
         "rwx_load": not relro_safe,
     }
 
@@ -314,15 +359,18 @@ def protect(args: argparse.Namespace) -> None:
     packer = Path(args.packer).resolve(strict=True)
     apk_cert_sha256 = normalize_apk_cert_sha256(args.apk_cert_sha256)
     signing_key = None if args.unsigned_dev else Path(args.signing_key).resolve(strict=True)
+    key_id = None
     if signing_key is not None:
         ensure_private_key_file(signing_key)
+        key_id = cryptography_v5.key_id_from_public(
+            cryptography_v5.public_bytes_from_signing_key(signing_key))
 
     if output.exists() or output.is_symlink():
         raise UltraError("output already exists")
     if source == output:
         raise UltraError("input and output must differ")
 
-    source_info = inspect_arm64_shared_elf(source)
+    source_info = inspect_arm64_shared_elf(source, strict=args.strict_elf)
     source_size = source.stat().st_size
     source_sha = sha256_file(source)
     packer_sha = sha256_file(packer)
@@ -334,12 +382,12 @@ def protect(args: argparse.Namespace) -> None:
     try:
         temp.unlink()
         run_packer(packer, source, temp, apk_cert_sha256)
-        protected_info = inspect_arm64_shared_elf(temp)
+        protected_info = inspect_arm64_shared_elf(temp, strict=args.strict_elf)
 
         if args.preserve_size:
             pad_to_size(temp, source_size)
             # Padding must not affect the ELF program-header policy.
-            protected_info = inspect_arm64_shared_elf(temp)
+            protected_info = inspect_arm64_shared_elf(temp, strict=args.strict_elf)
 
         protected_size = temp.stat().st_size
         protected_sha = sha256_file(temp)
@@ -349,6 +397,8 @@ def protect(args: argparse.Namespace) -> None:
         manifest = {
             "schema": SCHEMA,
             "profile": PROFILE,
+            "profile_version": "4.1",
+            "key_id": key_id,
             "created_utc": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
             "input": {
                 "name": source.name,
@@ -380,6 +430,11 @@ def protect(args: argparse.Namespace) -> None:
                 "randomized_watchdog_signal": True,
                 "guarded_syscall_stubs": True,
                 "guarded_pvm6_verifier": True,
+                "authenticated_artifact_encryption": True,
+                "aes_256_gcm_available": True,
+                "chacha20_poly1305_available": True,
+                "hkdf_sha256_key_derivation": True,
+                "aead_tag_bits": 128,
                 "per_file_program_id": True,
                 "per_block_lane_tag": True,
                 "standard_restore_command_exposed": False,
@@ -432,6 +487,17 @@ def protect(args: argparse.Namespace) -> None:
                 provenance.create(output, manifest_path, signing_key,
                                   attestation_path)
                 published.append(attestation_path)
+                if args.encrypted_bundle:
+                    enc_path = output.with_suffix(output.suffix + ".enc.json")
+                    envelope = cryptography_v5.seal_file(
+                        output, signing_key,
+                        Path(args.verify_key).resolve(strict=True),
+                        algorithm=args.aead_algorithm,
+                        nonce_ledger=Path(args.nonce_ledger).absolute()
+                        if args.nonce_ledger else None)
+                    with enc_path.open("xb") as handle:
+                        handle.write(cryptography_v5.canonical(envelope))
+                    published.append(enc_path)
         except BaseException:
             for published_path in reversed(published):
                 try:
@@ -443,6 +509,8 @@ def protect(args: argparse.Namespace) -> None:
         if signature is not None:
             print(f"Signed manifest: {sig_path}")
             print(f"Attestation   : {output.with_suffix(output.suffix + '.attestation.json')}")
+            if args.encrypted_bundle:
+                print(f"Encrypted     : {output.with_suffix(output.suffix + '.enc.json')}")
         else:
             print("WARNING: unsigned development mode; provenance is not authenticated")
 
@@ -476,7 +544,7 @@ def verify(args: argparse.Namespace) -> None:
         raise UltraError("artifact size mismatch")
     if expected.get("sha256") != sha256_file(artifact):
         raise UltraError("artifact SHA-256 mismatch")
-    inspect_arm64_shared_elf(artifact)
+    inspect_arm64_shared_elf(artifact, strict=args.strict_elf)
 
     try:
         aegis.assert_protected_manifest(manifest, current_verdict())
@@ -511,6 +579,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--signing-key", help="32-byte raw Ed25519 private key")
     p.add_argument("--apk-cert-sha256", help="opt-in APK signing X.509 DER certificate SHA-256 fingerprint")
     p.add_argument("--unsigned-dev", action="store_true", help="explicitly allow unsigned dev output")
+    p.add_argument("--encrypted-bundle", action="store_true",
+                   help="also emit an HKDF-derived AES-GCM/ChaCha20-Poly1305 envelope")
+    p.add_argument("--verify-key", help="raw Ed25519 public key for envelope")
+    p.add_argument("--aead-algorithm", choices=["aes-256-gcm", "chacha20-poly1305"],
+                   default="aes-256-gcm")
+    p.add_argument("--nonce-ledger", help="directory for single-use nonce ledger")
+    p.add_argument("--strict-elf", action="store_true",
+                   help="require PT_DYNAMIC, PT_GNU_RELRO and vaddr/offset congruence")
     p.add_argument("--no-preserve-size", dest="preserve_size", action="store_false")
     p.set_defaults(preserve_size=True)
 
@@ -520,6 +596,7 @@ def build_parser() -> argparse.ArgumentParser:
     v.add_argument("--public-key")
     v.add_argument("--signature")
     v.add_argument("--require-signature", action="store_true")
+    v.add_argument("--strict-elf", action="store_true")
 
     a = sub.add_parser("attest", help="create a signed in-toto build attestation")
     a.add_argument("artifact")
@@ -533,6 +610,12 @@ def build_parser() -> argparse.ArgumentParser:
     va.add_argument("--public-key", required=True)
     va.add_argument("--expected-repository")
 
+    db = sub.add_parser("decrypt-bundle", help="verify and decrypt an AEAD envelope")
+    db.add_argument("envelope")
+    db.add_argument("--signing-key", required=True)
+    db.add_argument("--verify-key", required=True)
+    db.add_argument("--out", required=True)
+
     return parser
 
 
@@ -545,6 +628,8 @@ def main(argv=None) -> int:
         elif args.command == "protect":
             if not args.unsigned_dev and not args.signing_key:
                 raise UltraError("production protection requires --signing-key (or explicit --unsigned-dev)")
+            if args.encrypted_bundle and (not args.signing_key or not args.verify_key):
+                raise UltraError("--encrypted-bundle requires --signing-key and --verify-key")
             protect(args)
         elif args.command == "attest":
             provenance.create(
@@ -562,10 +647,20 @@ def main(argv=None) -> int:
                 args.expected_repository,
             )
             print("Provenance: VALID")
+        elif args.command == "decrypt-bundle":
+            envelope = json.loads(Path(args.envelope).read_bytes())
+            cryptography_v5.open_file(
+                envelope,
+                Path(args.signing_key).resolve(strict=True),
+                Path(args.verify_key).resolve(strict=True),
+                Path(args.out).absolute(),
+            )
+            print(f"Decrypted: {args.out}")
         else:
             verify(args)
         return 0
-    except (OSError, ValueError, UltraError, provenance.ProvenanceError) as exc:
+    except (OSError, ValueError, UltraError, provenance.ProvenanceError,
+            cryptography_v5.CryptoError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
 

@@ -94,6 +94,8 @@ def main() -> int:
     rules = policy.setdefault("rules", {})
     rules["require_release_attestation"] = True
     rules["require_keyed_integrity_hashes"] = True
+    rules["min_profile_version"] = "4.1"
+    rules.setdefault("revoked_key_ids", [])
     rules["required_protection_flags"] = {
         "aegis_signed_self_integrity": True,
         "parallax_watchdog": True,
@@ -107,6 +109,11 @@ def main() -> int:
         "randomized_watchdog_signal": True,
         "guarded_syscall_stubs": True,
         "guarded_pvm6_verifier": True,
+        "authenticated_artifact_encryption": True,
+        "aes_256_gcm_available": True,
+        "chacha20_poly1305_available": True,
+        "hkdf_sha256_key_derivation": True,
+        "aead_tag_bits": 128,
     }
 
     raw = (json.dumps(policy, sort_keys=True, indent=2) + "\n").encode("utf-8")

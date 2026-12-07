@@ -62,6 +62,11 @@ class AegisPolicyTest(unittest.TestCase):
         self.assertTrue(flags["randomized_watchdog_signal"])
         self.assertTrue(flags["guarded_syscall_stubs"])
         self.assertTrue(flags["guarded_pvm6_verifier"])
+        self.assertTrue(flags["authenticated_artifact_encryption"])
+        self.assertTrue(flags["aes_256_gcm_available"])
+        self.assertTrue(flags["chacha20_poly1305_available"])
+        self.assertTrue(flags["hkdf_sha256_key_derivation"])
+        self.assertEqual(flags["aead_tag_bits"], 128)
         self.assertEqual(flags["pvm6_integrity_tag_bits"], 16)
         self.assertTrue(rules["require_release_attestation"])
 
@@ -108,6 +113,8 @@ class AegisPolicyTest(unittest.TestCase):
         required = self.policy["rules"]["required_protection_flags"]
 
         manifest = {
+            "profile_version": "4.1",
+            "key_id": "testkey",
             "protection": dict(required),
             "packer": {"sha256": "0" * 64},
             "aegis": aegis.manifest_block(trusted, "protect"),
@@ -238,6 +245,11 @@ class AegisIntegrationTest(unittest.TestCase):
                     unsigned_dev=True,
                     signing_key=None,
                     preserve_size=False,
+                    strict_elf=False,
+                    encrypted_bundle=False,
+                    verify_key=None,
+                    aead_algorithm="aes-256-gcm",
+                    nonce_ledger=None,
                 )
                 ultra.protect(args)
                 manifest = json.loads((root / "out.so.pvm.json").read_text())
@@ -246,6 +258,36 @@ class AegisIntegrationTest(unittest.TestCase):
                 aegis.ROOT = original_root
                 ultra.aegis.ROOT = original_root
                 ultra.reset_verdict()
+
+
+    def test_revoked_key_and_stale_version_are_rejected(self) -> None:
+        trusted = {
+            "ok": True,
+            "policy_digest": self.digest,
+            "failures": [],
+            "reason": "",
+            "policy": self.policy,
+        }
+        required = self.policy["rules"]["required_protection_flags"]
+        base = {
+            "profile_version": "4.1",
+            "key_id": "goodkey",
+            "protection": dict(required),
+            "packer": {"sha256": "0" * 64},
+            "aegis": aegis.manifest_block(trusted, "protect"),
+        }
+        aegis.assert_protected_manifest(base, trusted)
+
+        stale = json.loads(json.dumps(base))
+        stale["profile_version"] = "3.0"
+        with self.assertRaises(aegis.AegisError):
+            aegis.assert_protected_manifest(stale, trusted)
+
+        revoked_policy = json.loads(json.dumps(self.policy))
+        revoked_policy["rules"]["revoked_key_ids"] = ["goodkey"]
+        revoked_trusted = dict(trusted, policy=revoked_policy)
+        with self.assertRaises(aegis.AegisError):
+            aegis.assert_protected_manifest(base, revoked_trusted)
 
 
 if __name__ == "__main__":

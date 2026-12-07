@@ -111,6 +111,8 @@ class UltraTests(unittest.TestCase):
         manifest = {
             "schema": ultra.SCHEMA,
             "profile": ultra.PROFILE,
+            "profile_version": "4.1",
+            "key_id": "testkey",
             "output": {
                 "size": artifact.stat().st_size,
                 "sha256": ultra.sha256_file(artifact),
@@ -134,6 +136,7 @@ class UltraTests(unittest.TestCase):
             public_key=None,
             signature=None,
             require_signature=False,
+            strict_elf=False,
         )
 
     def test_verify_accepts_trusted_aegis_manifest(self):
@@ -148,6 +151,39 @@ class UltraTests(unittest.TestCase):
         args = self._signed_style_args(artifact, verdict_value="quarantine")
         with self.assertRaises(ultra.UltraError):
             ultra.verify(args)
+
+    def test_rejects_malformed_elf_headers(self):
+        mutations = [
+            (6, b"\x02"),          # EI_VERSION
+            (52, struct.pack("<H", 63)),  # e_ehsize
+            (20, struct.pack("<I", 2)),   # e_version
+            (32, struct.pack("<Q", 60)),  # e_phoff overlaps ELF header
+        ]
+        for offset, payload in mutations:
+            so = self.root / f"bad_{offset}.so"
+            make_arm64_so(so)
+            raw = bytearray(so.read_bytes())
+            raw[offset:offset + len(payload)] = payload
+            so.write_bytes(raw)
+            with self.assertRaises(ultra.UltraError):
+                ultra.inspect_arm64_shared_elf(so)
+
+    def test_rejects_pt_interp(self):
+        so = self.root / "interp.so"
+        make_arm64_so(so)
+        raw = bytearray(so.read_bytes())
+        # Second program header starts at 64 + 56; change PT_GNU_STACK to PT_INTERP.
+        struct.pack_into("<I", raw, 64 + 56, 3)
+        so.write_bytes(raw)
+        with self.assertRaises(ultra.UltraError):
+            ultra.inspect_arm64_shared_elf(so)
+
+    def test_strict_mode_requires_dynamic_and_relro(self):
+        so = self.root / "plain.so"
+        make_arm64_so(so)
+        ultra.inspect_arm64_shared_elf(so)
+        with self.assertRaises(ultra.UltraError):
+            ultra.inspect_arm64_shared_elf(so, strict=True)
 
 
 if __name__ == "__main__":

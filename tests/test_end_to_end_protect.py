@@ -49,6 +49,11 @@ class EndToEndProtectTests(unittest.TestCase):
             apk_cert_sha256=None,
             unsigned_dev=False,
             preserve_size=False,
+            strict_elf=False,
+            encrypted_bundle=False,
+            verify_key=None,
+            aead_algorithm="aes-256-gcm",
+            nonce_ledger=None,
         )
 
     def _verify_args(self):
@@ -58,6 +63,7 @@ class EndToEndProtectTests(unittest.TestCase):
             public_key=str(self.keys / "verify.pub"),
             signature=None,
             require_signature=True,
+            strict_elf=False,
         )
 
     def test_protect_sign_verify_attest(self):

@@ -215,6 +215,21 @@ def assert_protected_manifest(manifest: dict, result: dict) -> None:
         raise AegisError("aegis policy digest changed since protection")
 
     rules = (result.get("policy") or {}).get("rules", {})
+    min_version = str(rules.get("min_profile_version", ""))
+    if min_version:
+        try:
+            expected_version = tuple(int(p) for p in min_version.split("."))
+            actual_version = tuple(
+                int(p) for p in str(manifest.get("profile_version", "0")).split(".")
+                if p.isdigit()
+            )
+        except ValueError as exc:
+            raise AegisError("malformed profile version") from exc
+        if actual_version < expected_version:
+            raise AegisError("artifact profile version is below the signed minimum")
+    revoked = rules.get("revoked_key_ids", [])
+    if isinstance(revoked, list) and revoked and manifest.get("key_id") in revoked:
+        raise AegisError("artifact signing key has been revoked")
     required_flags = rules.get("required_protection_flags", {})
     if not isinstance(required_flags, dict):
         raise AegisError("aegis required protection flags are malformed")
