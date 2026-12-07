@@ -44,12 +44,12 @@ def timed(callable_, iterations: int) -> dict:
     }
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--packer", help="optional native packer binary")
     parser.add_argument("--iterations", type=int, default=5)
     parser.add_argument("--out", required=True)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     ultra = load_module("parallax_ultra_bench", SCRIPTS / "parallax_ultra.py")
     crypto = load_module("parallax_cryptography_bench",

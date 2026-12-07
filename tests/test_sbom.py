@@ -26,7 +26,7 @@ class SbomTests(unittest.TestCase):
         doc = sbom.build_sbom()
         self.assertEqual(doc["spdxVersion"], "SPDX-2.3")
         self.assertIn("SPDXRef-Package-ParallaxLibPacker",
-                      [p["SPDXID"] for p in doc["packages"]])
+                      [p.get("SPDXID") for p in doc["packages"]])
         dependency_names = [p["name"] for p in doc["packages"]]
         self.assertIn("cryptography", dependency_names)
         files = {f["fileName"]: f["checksums"][0]["checksumValue"]

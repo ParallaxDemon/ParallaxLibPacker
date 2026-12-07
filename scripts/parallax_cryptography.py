@@ -112,6 +112,8 @@ class NonceLedger:
             fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         except FileExistsError as exc:
             raise CryptoError("nonce reuse rejected") from exc
+        except OSError as exc:
+            raise CryptoError("nonce ledger unavailable") from exc
         with os.fdopen(fd, "wb") as handle:
             handle.write(str(int(time.time())).encode("ascii"))
         # Entries are never pruned: a nonce must stay single-use for the

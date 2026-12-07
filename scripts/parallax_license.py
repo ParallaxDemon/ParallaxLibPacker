@@ -90,9 +90,12 @@ def verify(token: str, public_key: Path,
     # Consume the nonce at verification time; a captured token cannot be
     # replayed even while it is still within its validity window.
     if nonce_ledger:
-        crypto.NonceLedger(nonce_ledger).consume(
-            "license-nonce:" + str(payload.get("license_id")),
-            unb64u(str(payload.get("nonce"))))
+        try:
+            crypto.NonceLedger(nonce_ledger).consume(
+                "license-nonce:" + str(payload.get("license_id")),
+                unb64u(str(payload.get("nonce"))))
+        except crypto.CryptoError as exc:
+            raise LicenseError("token replay detected") from exc
     if revoked_file and revoked_file.is_file():
         revoked = json.loads(revoked_file.read_text(encoding="utf-8"))
         if "signature" in revoked:
