@@ -1,6 +1,6 @@
 # ParallaxLibPacker Ultra v6 — final security audit
 
-Source commit: `b543d29`
+Source commit: `4f011c7`
 Audit date: 2026-12-07
 Baseline: v5 commit `33d8e1c`
 
