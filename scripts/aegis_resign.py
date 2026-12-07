@@ -72,7 +72,6 @@ ANCHORED = [
     "tests/test_license.py",
     "tests/test_sbom.py",
     "tests/fuzz_pvm6.c",
-    "tests/dlclose_smoke.c",
     "tests/test_elf_fuzz.py",
     "tests/test_end_to_end_protect.py",
     "tests/test_provenance.py",
@@ -167,7 +166,6 @@ def main() -> int:
         "independent_key_hierarchy": True,
         "immutable_release_identity": True,
         "deterministic_sbom_gate": True,
-        "safe_dlclose_lifecycle": True,
         "license_token_version_floor": 1,
     }
 

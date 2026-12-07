@@ -1,10 +1,8 @@
 # Changelog
 
-## v8.0 (current)
+## v8.0 (BLOCKED)
 
-- Native runtime lifecycle fix: a destructor stops the watchdog timer and ignores its realtime signal before the owning DSO is unloaded. `dlclose()` is now supported; verified by a 12-cycle dlopen/dlclose QEMU smoke.
-- Added `tests/dlclose_smoke.c` and CI gate for library unloading.
-- Production runtime still uses the pinned GCC 4.9.2 stub toolchain; PAC/BTI/SCS/CFI shadow stack/native 128-bit AEAD/hardware-backed client integration remain NOT IMPLEMENTED and are documented as such.
+Native dlclose lifecycle fix was attempted with a DSO destructor that disables the watchdog timer and signal handler. It compiled, but the pinned `arm64-linux-objcopy-2.25` stub pipeline failed with `symbol .bss required but not present` when the destructor introduced a `.fini_array` section. The change was reverted rather than shipped broken. `dlclose()` remains unsupported while the watchdog is active; see `LIMITATIONS.md`. No v8.0 release is published.
 
 ## v7.0
 

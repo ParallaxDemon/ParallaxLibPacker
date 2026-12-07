@@ -320,15 +320,6 @@ jobs:
           timeout --signal=KILL 45s qemu-aarch64-static -L /usr/aarch64-linux-gnu \
             /tmp/parallax-smoke /tmp/libparallax_sample.protected.so
 
-      - name: dlclose lifecycle smoke under qemu-user
-        shell: bash
-        run: |
-          set -euo pipefail
-          aarch64-linux-gnu-gcc -O2 -o /tmp/parallax-dlclose \
-            tests/dlclose_smoke.c -ldl
-          timeout --signal=KILL 45s qemu-aarch64-static -L /usr/aarch64-linux-gnu \
-            /tmp/parallax-dlclose /tmp/libparallax_sample.protected.so
-
       - name: Validate Linux image
         shell: bash
         run: |

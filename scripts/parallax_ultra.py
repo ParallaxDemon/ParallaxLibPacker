@@ -471,7 +471,6 @@ def protect(args: argparse.Namespace) -> None:
                 "independent_key_hierarchy": True,
                 "immutable_release_identity": True,
                 "deterministic_sbom_gate": True,
-                "safe_dlclose_lifecycle": True,
                 "license_token_version_floor": 1,
                 "per_file_program_id": True,
                 "per_block_lane_tag": True,
