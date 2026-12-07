@@ -67,6 +67,10 @@ class AegisPolicyTest(unittest.TestCase):
         self.assertTrue(flags["chacha20_poly1305_available"])
         self.assertTrue(flags["hkdf_sha256_key_derivation"])
         self.assertEqual(flags["aead_tag_bits"], 128)
+        self.assertTrue(flags["license_token_module_verified"])
+        self.assertTrue(flags["sbom_generated"])
+        self.assertTrue(flags["benchmark_harness_present"])
+        self.assertTrue(flags["fuzz_target_present"])
         self.assertEqual(flags["pvm6_integrity_tag_bits"], 16)
         self.assertTrue(rules["require_release_attestation"])
 

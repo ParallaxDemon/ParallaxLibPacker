@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import hmac
 import json
 import os
 from datetime import datetime, timezone
@@ -113,6 +114,7 @@ def create(artifact: Path, manifest_path: Path, signing_key: Path,
         private.public_key().public_bytes_raw()).hexdigest()[:16]
     envelope = {
         "payloadType": PAYLOAD_TYPE,
+        "signature_algorithm": "Ed25519",
         "payload": base64.b64encode(payload).decode("ascii"),
         "signatures": [{
             "keyid": key_id,
@@ -147,6 +149,8 @@ def verify(envelope_path: Path, public_key: Path, artifact: Path,
         raise ProvenanceError("envelope is not valid JSON") from exc
     if not isinstance(envelope, dict) or envelope.get("payloadType") != PAYLOAD_TYPE:
         raise ProvenanceError("unsupported envelope payload type")
+    if envelope.get("signature_algorithm") not in (None, "Ed25519"):
+        raise ProvenanceError("unsupported signature algorithm")
     signatures = envelope.get("signatures")
     if not isinstance(signatures, list) or len(signatures) != 1:
         raise ProvenanceError("envelope must carry exactly one signature")
@@ -175,7 +179,7 @@ def verify(envelope_path: Path, public_key: Path, artifact: Path,
     if not isinstance(subjects, list) or len(subjects) != 1:
         raise ProvenanceError("statement must name exactly one subject")
     digest = subjects[0].get("digest", {}).get("sha256")
-    if digest != sha256_file(artifact):
+    if not hmac.compare_digest(str(digest), sha256_file(artifact)):
         raise ProvenanceError("attestation subject does not match artifact")
 
     predicate = statement.get("predicate")
@@ -183,7 +187,7 @@ def verify(envelope_path: Path, public_key: Path, artifact: Path,
         raise ProvenanceError("unsupported provenance schema")
     if expected_repository:
         builder = predicate.get("builder") or {}
-        if builder.get("repository") != expected_repository:
+        if not hmac.compare_digest(str(builder.get("repository")), expected_repository):
             raise ProvenanceError("attestation builder repository mismatch")
     return statement
 
