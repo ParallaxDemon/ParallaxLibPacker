@@ -1,0 +1,8 @@
+ParallaxLibPacker wrapper code, scripts, tests and documentation:
+All rights reserved. No license is granted by this repository.
+
+Vendored third-party components retain their own licenses:
+- upx-devel/ is a modified UPX fork distributed under GPLv2+ (see upx-devel/COPYING and upx-devel/LICENSE).
+- Python runtime dependencies are pinned in scripts/requirements-secure.txt and carry their own upstream licenses.
+
+No production signing key, server secret or licensed binary is included in this repository.

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -52,12 +53,15 @@ def pinned_dependencies() -> list[dict]:
     return packages
 
 
-def build_sbom() -> dict:
+def build_sbom(out_path: Path | None = None) -> dict:
     files = []
+    excluded = out_path.resolve() if out_path else None
     for path in sorted(ROOT.rglob("*")):
         if not path.is_file() or path.suffix not in SOURCE_SUFFIXES:
             continue
         if ".git" in path.parts or "vendor" in path.parts:
+            continue
+        if excluded and path.resolve() == excluded:
             continue
         rel = path.relative_to(ROOT).as_posix()
         files.append({
@@ -74,7 +78,9 @@ def build_sbom() -> dict:
         "documentNamespace": "https://parallaxserver.online/spdx/ParallaxLibPacker-" +
                              (commit or "unknown"),
         "creationInfo": {
-            "created": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+            "created": datetime.fromtimestamp(
+                int(os.environ.get("SOURCE_DATE_EPOCH", "0")), timezone.utc
+            ).replace(microsecond=0).isoformat(),
             "creators": ["Tool: parallax-generate-sbom-1"],
         },
         "packages": [{
@@ -82,8 +88,9 @@ def build_sbom() -> dict:
             "name": "ParallaxLibPacker",
             "versionInfo": commit or "unknown",
             "downloadLocation": "NOASSERTION",
+            "licenseDeclared": "LicenseRef-Parallax-All-Rights-Reserved",
             "licenseConcluded": "NOASSERTION",
-            "externalRefs": [],
+            "comment": "Vendored UPX fork under GPLv2+; see upx-devel/COPYING.",
         }] + pinned_dependencies(),
         "files": files,
         "relationships": [{
@@ -99,7 +106,7 @@ def main() -> int:
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
     out = Path(args.out)
-    payload = build_sbom()
+    payload = build_sbom(out)
     import json
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(payload, sort_keys=True, indent=2) + "\n",

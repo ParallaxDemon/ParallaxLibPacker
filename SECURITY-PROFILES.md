@@ -2,9 +2,9 @@
 
 | Profile | Contents | Network | Verified status |
 | --- | --- | --- | --- |
-| STANDARD | Secure ELF processing, basic integrity verification, standard native hardening | none | VERIFIED in CI |
-| ADVANCED | STANDARD + authenticated metadata, signed manifests, expanded native hardening, secure release validation | none | VERIFIED in CI |
-| ULTRA OFFLINE | ADVANCED + authenticated distribution envelope, offline signature verification | none | VERIFIED in CI |
+| STANDARD | Secure ELF processing, basic integrity verification, standard native hardening | none | Default packer behaviour; CI-verified |
+| ADVANCED | STANDARD + authenticated metadata, signed manifests, expanded native hardening | none | Implemented through `--strict-elf`; CI-verified |
+| ULTRA OFFLINE | ADVANCED + authenticated distribution envelope, offline signature verification | none | Implemented through `--encrypted-bundle`; CI-verified |
 | ULTRA ONLINE | ULTRA OFFLINE + hardware-backed attestation, server authorization, short-lived tokens, revocation | required | PARTIAL — server software exists; hardware client integration is NOT IMPLEMENTED |
 
 ## Selection

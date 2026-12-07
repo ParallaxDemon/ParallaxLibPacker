@@ -82,13 +82,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if command -v clang >/dev/null 2>&1; then
-            clang -std=c11 -O1 -g -fsanitize=fuzzer,address,undefined \
-              tests/fuzz_pvm6.c -o /tmp/fuzz-pvm6
-            /tmp/fuzz-pvm6 -runs=5000 -max_len=8192
-          else
-            echo "clang unavailable; PVM6 fuzz target not run"
-          fi
+          command -v clang >/dev/null 2>&1 || {
+            echo "clang with libFuzzer is required on Linux runners" >&2
+            exit 1
+          }
+          clang -std=c11 -O1 -g -fsanitize=fuzzer,address,undefined \
+            tests/fuzz_pvm6.c -o /tmp/fuzz-pvm6
+          /tmp/fuzz-pvm6 -runs=5000 -max_len=8192
 
       - name: Generate SBOM
         run: python scripts/generate_sbom.py --out sbom.spdx.json

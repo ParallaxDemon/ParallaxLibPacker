@@ -114,13 +114,8 @@ class NonceLedger:
             raise CryptoError("nonce reuse rejected") from exc
         with os.fdopen(fd, "wb") as handle:
             handle.write(str(int(time.time())).encode("ascii"))
-        # Prune entries older than one day on a best-effort basis.
-        try:
-            for entry in self.directory.iterdir():
-                if entry.is_file() and entry.stat().st_mtime < time.time() - 86400:
-                    entry.unlink(missing_ok=True)
-        except OSError:
-            pass
+        # Entries are never pruned: a nonce must stay single-use for the
+        # lifetime of the derived key, not merely for a rolling window.
 
 
 def _aead(algorithm: str, key: bytes):
@@ -228,10 +223,10 @@ def open_file(envelope: dict, signing_key: Path, verify_key: Path,
     ed25519_verify(canonical(unsigned), signature, verify_key)
     salt = base64.b64decode(envelope.get("salt", ""), validate=True)
     artifact_bytes = signing_key.read_bytes()
-    # The original IKM mixed the first 32 bytes of the artifact; recover them
-    # from the verified digest binding in the AAD by decrypting with a key
-    # derived from the signing seed plus the artifact name salt. The sealer
-    # stores that prefix in the envelope so decryption is deterministic.
+    # The sealer deliberately stores the first 32 artifact bytes in the
+    # envelope so the same HKDF input can be rebuilt. This is a design choice,
+    # not a secret: anyone holding the signing seed can decrypt. The verify
+    # key alone cannot. Keep signing keys out of distributed artifacts.
     prefix = base64.b64decode(envelope.get("ikm_prefix", ""), validate=True)
     if len(prefix) != 32:
         raise CryptoError("missing IKM prefix")
@@ -243,7 +238,18 @@ def open_file(envelope: dict, signing_key: Path, verify_key: Path,
         "algorithm": envelope.get("algorithm"),
     }, sort_keys=True, separators=(",", ":")).encode("utf-8")
     plaintext = open_sealed(envelope["algorithm"], key, envelope, aad)
-    destination.write_bytes(plaintext)
+    fd = os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(plaintext)
+            handle.flush()
+            os.fsync(handle.fileno())
+    except BaseException:
+        try:
+            destination.unlink()
+        except FileNotFoundError:
+            pass
+        raise
 
 
 def build_parser() -> argparse.ArgumentParser:

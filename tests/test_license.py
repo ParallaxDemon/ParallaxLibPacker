@@ -35,10 +35,28 @@ class LicenseTests(unittest.TestCase):
     def test_round_trip(self):
         token = license_mod.issue("lic-1", "device-1", self.signing,
                                   nonce_ledger=self.ledger)
-        payload = license_mod.verify(token, self.public)
+        verify_ledger = Path(self.tmp.name) / "verify-ledger"
+        payload = license_mod.verify(token, self.public,
+                                     nonce_ledger=verify_ledger)
         self.assertEqual(payload["license_id"], "lic-1")
         self.assertEqual(payload["device_id"], "device-1")
         self.assertGreater(payload["exp"], payload["iat"])
+        with self.assertRaises(license_mod.LicenseError):
+            license_mod.verify(token, self.public, nonce_ledger=verify_ledger)
+
+    def test_artifact_binding(self):
+        digest = "a" * 64
+        token = license_mod.issue("lic-5", "device-5", self.signing,
+                                  nonce_ledger=self.ledger,
+                                  artifact_sha256=digest)
+        payload = license_mod.verify(
+            token, self.public, artifact_sha256=digest,
+            nonce_ledger=Path(self.tmp.name) / "bind-ledger")
+        self.assertEqual(payload["artifact_sha256"], digest)
+        with self.assertRaises(license_mod.LicenseError):
+            license_mod.verify(
+                token, self.public, artifact_sha256="b" * 64,
+                nonce_ledger=Path(self.tmp.name) / "bind-ledger-2")
 
     def test_tamper_rejected(self):
         token = license_mod.issue("lic-2", "device-2", self.signing,

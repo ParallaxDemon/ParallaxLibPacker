@@ -48,6 +48,7 @@ ANCHORED = [
     "COMPATIBILITY.md",
     "CRYPTOGRAPHY.md",
     "HARDWARE-SECURITY.md",
+    "LICENSE",
     "LIMITATIONS.md",
     "MIGRATION.md",
     "SECURITY-PROFILES.md",
@@ -113,9 +114,13 @@ def main() -> int:
     policy["profile"] = "parallax-pvm6-arm64-v4+aegis-2"
     policy["schema"] = "parallax-aegis-policy-v1"
     rules = policy.setdefault("rules", {})
-    rules["require_release_attestation"] = True
+    # Rules that are not consumed by assert_protected_manifest() are removed
+    # rather than left in the signed policy as false assurance.
+    for inert in ("require_release_attestation", "require_session_binding",
+                  "decoy_on_tamper", "nonce_replay_cache_ttl_seconds"):
+        rules.pop(inert, None)
     rules["require_keyed_integrity_hashes"] = True
-    rules["min_profile_version"] = "4.1"
+    rules["min_profile_version"] = "5.0"
     rules.setdefault("revoked_key_ids", [])
     rules["required_protection_flags"] = {
         "aegis_signed_self_integrity": True,
@@ -139,6 +144,9 @@ def main() -> int:
         "sbom_generated": True,
         "benchmark_harness_present": True,
         "fuzz_target_present": True,
+        "elf_section_header_validation": True,
+        "nonce_ledger_never_pruned": True,
+        "license_replay_protection": True,
     }
 
     raw = (json.dumps(policy, sort_keys=True, indent=2) + "\n").encode("utf-8")

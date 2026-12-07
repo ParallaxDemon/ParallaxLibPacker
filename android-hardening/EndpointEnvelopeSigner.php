@@ -24,7 +24,7 @@ header('Content-Type: application/json; charset=utf-8');
 
 const ENDPOINT_URL = 'https://parallaxloadersdk.parallaxserver.online/connect.php';
 const DECOY_URL = 'https://parallax-canary.invalid/quarantine';
-const TTL_SECONDS = 120;
+const TTL_SECONDS = 86400;
 const NONCE_MIN_BYTES = 16;
 const NONCE_MAX_BYTES = 256;
 const DEVICE_MAX_BYTES = 256;

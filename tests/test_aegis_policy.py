@@ -47,9 +47,9 @@ class AegisPolicyTest(unittest.TestCase):
         rules = self.policy["rules"]
         self.assertTrue(rules["require_manifest_aegis_block"])
         self.assertTrue(rules["reject_quarantine_on_verify"])
-        self.assertTrue(rules["decoy_on_tamper"])
-        self.assertTrue(rules["require_session_binding"])
-        self.assertGreaterEqual(rules["nonce_replay_cache_ttl_seconds"], 60)
+        self.assertNotIn("decoy_on_tamper", rules)
+        self.assertNotIn("require_session_binding", rules)
+        self.assertNotIn("nonce_replay_cache_ttl_seconds", rules)
         flags = rules["required_protection_flags"]
         self.assertTrue(flags["aegis_signed_self_integrity"])
         self.assertFalse(flags["standard_restore_command_exposed"])
@@ -71,8 +71,11 @@ class AegisPolicyTest(unittest.TestCase):
         self.assertTrue(flags["sbom_generated"])
         self.assertTrue(flags["benchmark_harness_present"])
         self.assertTrue(flags["fuzz_target_present"])
+        self.assertTrue(flags["elf_section_header_validation"])
+        self.assertTrue(flags["nonce_ledger_never_pruned"])
+        self.assertTrue(flags["license_replay_protection"])
         self.assertEqual(flags["pvm6_integrity_tag_bits"], 16)
-        self.assertTrue(rules["require_release_attestation"])
+        self.assertNotIn("require_release_attestation", rules)
 
     def test_native_runtime_is_anchored(self) -> None:
         for name in (
@@ -117,7 +120,7 @@ class AegisPolicyTest(unittest.TestCase):
         required = self.policy["rules"]["required_protection_flags"]
 
         manifest = {
-            "profile_version": "4.1",
+            "profile_version": "5.0",
             "key_id": "testkey",
             "protection": dict(required),
             "packer": {"sha256": "0" * 64},
@@ -275,7 +278,7 @@ class AegisIntegrationTest(unittest.TestCase):
         }
         required = policy["rules"]["required_protection_flags"]
         base = {
-            "profile_version": "4.1",
+            "profile_version": "5.0",
             "key_id": "goodkey",
             "protection": dict(required),
             "packer": {"sha256": "0" * 64},

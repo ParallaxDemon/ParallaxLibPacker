@@ -52,6 +52,7 @@ PF_X = 1
 PF_W = 2
 ET_DYN = 3
 EM_AARCH64 = 183
+MAX_U64 = (1 << 64) - 1
 
 
 class UltraError(RuntimeError):
@@ -139,12 +140,25 @@ def inspect_arm64_shared_elf(path: Path, strict: bool = False) -> dict:
     if e_phoff > st.st_size or table_size > st.st_size - e_phoff:
         raise UltraError("program-header table outside file")
 
+    e_shoff = struct.unpack_from("<Q", hdr, 40)[0]
+    e_shentsize = struct.unpack_from("<H", hdr, 58)[0]
+    e_shnum = struct.unpack_from("<H", hdr, 60)[0]
+    e_shstrndx = struct.unpack_from("<H", hdr, 62)[0]
+    if e_shoff:
+        if e_shentsize != 64 or e_shnum > 4096:
+            raise UltraError("invalid section-header table")
+        if e_shstrndx >= e_shnum:
+            raise UltraError("invalid section-name string table index")
+        if e_shoff > st.st_size or e_shentsize * e_shnum > st.st_size - e_shoff:
+            raise UltraError("section-header table outside file")
+
     phdrs = read_exact(path, e_phoff, table_size)
     load_count = 0
     stack_seen = False
     relro_safe = True
     dynamic_seen = False
     relro_seen = False
+    relro_range: tuple[int, int] | None = None
     load_ranges: list[tuple[int, int, int, int]] = []
     for i in range(e_phnum):
         off = i * e_phentsize
@@ -156,6 +170,8 @@ def inspect_arm64_shared_elf(path: Path, strict: bool = False) -> dict:
             raise UltraError("PT segment outside file")
         if p_memsz < p_filesz:
             raise UltraError("PT segment memsz smaller than filesz")
+        if p_offset + p_filesz > MAX_U64 or p_vaddr + p_memsz > MAX_U64:
+            raise UltraError("ELF segment range overflow")
         if p_align not in (0, 1) and (p_align & (p_align - 1)):
             raise UltraError("invalid segment alignment")
         if p_type == PT_INTERP:
@@ -176,6 +192,7 @@ def inspect_arm64_shared_elf(path: Path, strict: bool = False) -> dict:
                 raise UltraError("PT_DYNAMIC size is not a multiple of 16")
         elif p_type == PT_GNU_RELRO:
             relro_seen = True
+            relro_range = (p_vaddr, p_vaddr + p_memsz)
         elif p_type == PT_GNU_STACK:
             stack_seen = True
             if p_flags & PF_X:
@@ -194,6 +211,10 @@ def inspect_arm64_shared_elf(path: Path, strict: bool = False) -> dict:
         raise UltraError("PT_DYNAMIC missing")
     if strict and not relro_seen:
         raise UltraError("PT_GNU_RELRO missing")
+    if strict and relro_range and not any(
+            lo_v <= relro_range[0] and relro_range[1] <= hi_v
+            for _, _, lo_v, hi_v in load_ranges):
+        raise UltraError("PT_GNU_RELRO outside PT_LOAD")
     return {
         "elf_class": 64,
         "machine": "AArch64",
@@ -397,7 +418,7 @@ def protect(args: argparse.Namespace) -> None:
         manifest = {
             "schema": SCHEMA,
             "profile": PROFILE,
-            "profile_version": "4.1",
+            "profile_version": "5.0",
             "key_id": key_id,
             "created_utc": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
             "input": {
@@ -439,6 +460,9 @@ def protect(args: argparse.Namespace) -> None:
                 "sbom_generated": True,
                 "benchmark_harness_present": True,
                 "fuzz_target_present": True,
+                "elf_section_header_validation": True,
+                "nonce_ledger_never_pruned": True,
+                "license_replay_protection": True,
                 "per_file_program_id": True,
                 "per_block_lane_tag": True,
                 "standard_restore_command_exposed": False,

@@ -12,7 +12,7 @@ This file states exactly what is implemented. Features are labelled:
 | --- | --- | --- |
 | Ed25519 provenance manifests | VERIFIED | `scripts/parallax_ultra.py`, `tests/test_ultra.py` |
 | Ed25519 build attestations (in-toto/DSSE) | VERIFIED | `scripts/parallax_provenance.py`, `tests/test_provenance.py` |
-| Aegis signed policy with 30 anchors | VERIFIED | `scripts/parallax_aegis.py`, `tests/test_aegis_policy.py` |
+| Aegis signed policy with all source files anchored | VERIFIED | `scripts/parallax_aegis.py`, `tests/test_aegis_policy.py` |
 | Aegis key revocation list and minimum profile version | VERIFIED | `security/aegis-policy.json`, `tests/test_aegis_policy.py` |
 | AES-256-GCM and ChaCha20-Poly1305 envelope encryption | VERIFIED | `scripts/parallax_cryptography.py`, `tests/test_cryptography.py` |
 | HKDF-SHA256 key derivation | VERIFIED | RFC 5869 KAT in `tests/test_cryptography.py` |
@@ -22,7 +22,7 @@ This file states exactly what is implemented. Features are labelled:
 | Keyed watchdog state MAC | VERIFIED | `parallax_state_mac()`, CI runtime smoke |
 | Per-build watchdog signal/interval randomization | VERIFIED | keygen header + CI smoke |
 | Frontend strict ELF validation (opt-in) | VERIFIED | `tests/test_ultra.py` |
-| 512-case ELF parser fuzz corpus | VERIFIED | `tests/test_elf_fuzz.py` |
+| 512 generated ELF parser mutations | VERIFIED | `tests/test_elf_fuzz.py` |
 | ASan/UBSan host vector tests | VERIFIED | `secure-packages.yml` sanitizer step |
 | Dependency audit (non-gating) | VERIFIED | `secure-packages.yml` `pip-audit` step |
 

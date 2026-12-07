@@ -1,10 +1,10 @@
 # ParallaxLibPacker Ultra v5 — cryptography
 
-## Audited primitives only
+## Established library primitives (KAT-verified here, not formally audited in this project)
 
 | Purpose | Primitive | Source | Verified by |
 | --- | --- | --- | --- |
-| Authenticated encryption | AES-256-GCM | `cryptography` | NIST GCM test vector in `tests/test_cryptography.py` |
+| Authenticated encryption | AES-256-GCM | `cryptography` | GCM construction checked with the NIST AES-128 zero vector; AES-256 path checked by round-trip/tamper tests |
 | Alternative AEAD | ChaCha20-Poly1305 | `cryptography` | round-trip + tamper tests |
 | Key derivation | HKDF-SHA256 | `cryptography` | RFC 5869 test vector |
 | Signatures | Ed25519 | `cryptography` | RFC 8032 test vector |

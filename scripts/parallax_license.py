@@ -17,6 +17,9 @@ from pathlib import Path
 import sys
 import time
 
+_SCRIPT_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
 import parallax_cryptography as crypto
 
 SCHEMA = "parallax-license-v1"
@@ -37,7 +40,8 @@ def unb64u(text: str) -> bytes:
 
 def issue(license_id: str, device_id: str, signing_key: Path,
           ttl: int = DEFAULT_TTL,
-          nonce_ledger: Path | None = None) -> str:
+          nonce_ledger: Path | None = None,
+          artifact_sha256: str | None = None) -> str:
     if not license_id or len(license_id) > 128 or not device_id or len(device_id) > 128:
         raise LicenseError("invalid license or device id")
     if ttl < 60 or ttl > 30 * 86400:
@@ -51,6 +55,7 @@ def issue(license_id: str, device_id: str, signing_key: Path,
         "license_id": license_id,
         "device_id": device_id,
         "nonce": b64u(nonce),
+        "artifact_sha256": artifact_sha256,
         "iat": now,
         "exp": now + ttl,
     }
@@ -60,7 +65,10 @@ def issue(license_id: str, device_id: str, signing_key: Path,
 
 
 def verify(token: str, public_key: Path,
-           revoked_file: Path | None = None) -> dict:
+           revoked_file: Path | None = None,
+           artifact_sha256: str | None = None,
+           nonce_ledger: Path | None = None,
+           revocation_key: Path | None = None) -> dict:
     parts = token.split(".")
     if len(parts) != 2:
         raise LicenseError("malformed token")
@@ -77,8 +85,25 @@ def verify(token: str, public_key: Path,
         raise LicenseError("token issued in the future")
     if int(payload.get("exp", 0)) <= now:
         raise LicenseError("token expired")
+    if artifact_sha256 and payload.get("artifact_sha256") != artifact_sha256:
+        raise LicenseError("artifact binding mismatch")
+    # Consume the nonce at verification time; a captured token cannot be
+    # replayed even while it is still within its validity window.
+    if nonce_ledger:
+        crypto.NonceLedger(nonce_ledger).consume(
+            "license-nonce:" + str(payload.get("license_id")),
+            unb64u(str(payload.get("nonce"))))
     if revoked_file and revoked_file.is_file():
         revoked = json.loads(revoked_file.read_text(encoding="utf-8"))
+        if "signature" in revoked:
+            if not revocation_key:
+                raise LicenseError("signed revocation list needs a public key")
+            body = revoked.get("payload")
+            crypto.ed25519_verify(
+                crypto.canonical(body) if isinstance(body, dict) else
+                json.dumps(body, sort_keys=True, separators=(",", ":")).encode(),
+                unb64u(revoked["signature"]), revocation_key)
+            revoked = body if isinstance(body, dict) else {}
         ids = revoked.get("revoked_license_ids", [])
         if isinstance(ids, list) and payload.get("license_id") in ids:
             raise LicenseError("license revoked")
@@ -94,10 +119,14 @@ def build_parser() -> argparse.ArgumentParser:
     i.add_argument("--signing-key", required=True)
     i.add_argument("--ttl", type=int, default=DEFAULT_TTL)
     i.add_argument("--nonce-ledger")
+    i.add_argument("--artifact-sha256")
     v = sub.add_parser("verify")
     v.add_argument("token")
     v.add_argument("--public-key", required=True)
     v.add_argument("--revoked")
+    v.add_argument("--revocation-key")
+    v.add_argument("--artifact-sha256")
+    v.add_argument("--nonce-ledger")
     return parser
 
 
@@ -107,11 +136,15 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "issue":
             token = issue(args.license_id, args.device_id,
                           Path(args.signing_key), args.ttl,
-                          Path(args.nonce_ledger) if args.nonce_ledger else None)
+                          Path(args.nonce_ledger) if args.nonce_ledger else None,
+                          args.artifact_sha256)
             print(token)
         else:
             payload = verify(args.token, Path(args.public_key),
-                             Path(args.revoked) if args.revoked else None)
+                             Path(args.revoked) if args.revoked else None,
+                             args.artifact_sha256,
+                             Path(args.nonce_ledger) if args.nonce_ledger else None,
+                             Path(args.revocation_key) if args.revocation_key else None)
             print(json.dumps(payload, sort_keys=True))
         return 0
     except (LicenseError, crypto.CryptoError, OSError, ValueError) as exc:

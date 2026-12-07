@@ -111,7 +111,7 @@ class UltraTests(unittest.TestCase):
         manifest = {
             "schema": ultra.SCHEMA,
             "profile": ultra.PROFILE,
-            "profile_version": "4.1",
+            "profile_version": "5.0",
             "key_id": "testkey",
             "output": {
                 "size": artifact.stat().st_size,
@@ -184,6 +184,26 @@ class UltraTests(unittest.TestCase):
         ultra.inspect_arm64_shared_elf(so)
         with self.assertRaises(ultra.UltraError):
             ultra.inspect_arm64_shared_elf(so, strict=True)
+
+    def test_rejects_bad_section_headers_and_segment_overflow(self):
+        so = self.root / "sections.so"
+        make_arm64_so(so)
+        raw = bytearray(so.read_bytes())
+        struct.pack_into("<Q", raw, 40, 200)       # e_shoff past EOF
+        struct.pack_into("<H", raw, 58, 64)        # e_shentsize
+        struct.pack_into("<H", raw, 60, 4)         # e_shnum
+        struct.pack_into("<H", raw, 62, 9)         # e_shstrndx out of range
+        so.write_bytes(raw)
+        with self.assertRaises(ultra.UltraError):
+            ultra.inspect_arm64_shared_elf(so)
+
+        so2 = self.root / "overflow.so"
+        make_arm64_so(so2)
+        raw2 = bytearray(so2.read_bytes())
+        struct.pack_into("<Q", raw2, 64 + 32, (1 << 64) - 1)  # p_memsz
+        so2.write_bytes(raw2)
+        with self.assertRaises(ultra.UltraError):
+            ultra.inspect_arm64_shared_elf(so2)
 
 
 if __name__ == "__main__":
