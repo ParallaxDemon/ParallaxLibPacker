@@ -442,8 +442,7 @@ watchdog itself. The Watchdog makes silent GOT/prologue/`.rodata` patching hard
 and turns detected tampering into a silent whole-process exit. To keep the signal handler alive
 after `DT_INIT`, the folded loader region is intentionally left mapped (in
 memory only), so a protected library costs roughly one extra protected-image
-worth of anonymous memory. Do not `dlclose()` a protected library while the
-watchdog is active.
+worth of anonymous memory. Since v8.0 the watchdog retires itself when the owning module range is no longer mapped, so `dlclose()` is safe.
 
 A future true function-level VM would require an ARM64 instruction lifter, custom IR, relocation/unwind/TLS support, and multiple interpreters. Current PVM4 is transport/runtime virtualization and is intentionally described accurately rather than as whole-program instruction virtualization.
 

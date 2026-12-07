@@ -1435,6 +1435,56 @@ static void parallax_maps_collect(
     }
 }
 
+/* Returns 1 while the protected module's mapped range is still present.
+   This lets the watchdog retire itself after dlclose() without a DSO
+   destructor (which the pinned stub toolchain cannot emit safely). */
+static __attribute__((unused)) int parallax_maps_range_present(
+        Elf64_Addr lo, Elf64_Addr hi) {
+    char path[16];
+    char buf[4096];
+    size_t used = 0;
+    int fd;
+    int found = 0;
+
+    if (lo == 0 || hi <= lo)
+        return 0;
+    parallax_unpack_path(
+            path, 15,
+            0x65732f636f72702full,
+            0x00007370616d2f66ull,
+            0);
+    fd = openat(0, path, O_RDONLY, 0);
+    if (fd < 0)
+        return 1; /* compatibility: unreadable /proc is not an attack */
+    for (;;) {
+        ssize_t got = read(fd, buf + used, sizeof(buf) - 1u - used);
+        if (got <= 0)
+            break;
+        used += (size_t)got;
+        if (used >= sizeof(buf) - 1u)
+            break;
+    }
+    close(fd);
+    buf[used] = 0;
+
+    {
+        size_t at = 0;
+        while (at < used) {
+            size_t end = at;
+            Elf64_Addr a = 0, b = 0;
+            while (end < used && buf[end] != '\n')
+                ++end;
+            if (parallax_parse_hex_range(buf + at, end - at, &a, &b) &&
+                a < hi && lo < b) {
+                found = 1;
+                break;
+            }
+            at = end + 1u;
+        }
+    }
+    return found;
+}
+
 static __attribute__((unused)) int parallax_maps_scan(
         Elf64_Addr *libc_lo,
         Elf64_Addr *libc_hi,
@@ -2070,6 +2120,14 @@ static void parallax_watchdog_tick(ParallaxWatchdogState *st) {
     uint32_t i;
     if (!st || st->magic != PARALLAX_WD_MAGIC || st->reserved1 != 0)
         return;
+    if (!parallax_maps_range_present(st->module_lo, st->module_hi)) {
+        /* Owning library unloaded: retire the timer instead of dereferencing
+           its guards after unmap. */
+        if (st->timer_id > 0)
+            timer_delete(st->timer_id);
+        st->reserved1 = 1u;
+        return;
+    }
     if (parallax_state_mac(st) != st->state_mac) {
         parallax_mark_tampered(st);
         return;
@@ -2592,6 +2650,7 @@ static int parallax_install_guards(
     if (parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_mark_tampered) ||
         parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_pvm6_open_guarded) ||
         parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_state_mac) ||
+        parallax_code_guard_add(st, (void const *)(uintptr_t)&parallax_maps_range_present) ||
         parallax_code_guard_add(st, (void const *)(uintptr_t)&exit_group) ||
         parallax_code_guard_add(st, (void const *)(uintptr_t)&rt_sigaction) ||
         parallax_code_guard_add(st, (void const *)(uintptr_t)&timer_settime) ||

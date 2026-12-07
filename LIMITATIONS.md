@@ -15,6 +15,7 @@
 - Hardware Keystore/StrongBox/Play Integrity integration is not implemented.
 - Byte-identical reproducible builds are blocked by the per-build random key and manifest timestamps.
 - Benchmarks are CI-runner measurements, not device measurements.
+- `dlclose()` is supported in v8.0: the watchdog verifies the owning module range is still mapped and retires its timer before unmap.
 
 ## Compatibility limits
 

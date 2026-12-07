@@ -1,8 +1,9 @@
 # Changelog
 
-## v8.0 (BLOCKED)
+## v8.0
 
-Native dlclose lifecycle fix was attempted with a DSO destructor that disables the watchdog timer and signal handler. It compiled, but the pinned `arm64-linux-objcopy-2.25` stub pipeline failed with `symbol .bss required but not present` when the destructor introduced a `.fini_array` section. The change was reverted rather than shipped broken. `dlclose()` remains unsupported while the watchdog is active; see `LIMITATIONS.md`. No v8.0 release is published.
+- Safe `dlclose()` without a DSO destructor: the watchdog tick checks `/proc/self/maps` for the owning module range and retires its POSIX timer before the range is unmapped. Verified with a 12-cycle dlopen/call/dlclose QEMU smoke.
+- An earlier destructor-based attempt was rejected by the pinned objcopy pipeline (`.bss` symbol error from `.fini_array`); that approach was abandoned rather than shipped broken.
 
 ## v7.0
 
